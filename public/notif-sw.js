@@ -3,7 +3,7 @@ self.addEventListener('push', (e) => {
   let k = {}
   try { k = e.data.json() } catch { /* tetap harus menampilkan sesuatu */ }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(k.judul || 'A-SIX', { body: k.isi || 'Ada kabar baru di aplikasi kelas.', icon: '/ikon/ikon-192.png', badge: '/ikon/lencana.png', lang: 'id', data: { ke: k.ke } }),
+    self.registration.showNotification(k.judul || 'A-SIX', { body: k.isi || 'Ada kabar baru di aplikasi kelas.', icon: '/ikon/ikon-192.png?v=2', badge: '/ikon/lencana.png', lang: 'id', data: { ke: k.ke } }),
     /* aplikasi yang sedang terbuka langsung memuat isinya yang baru */
     self.clients.matchAll({ type: 'window' }).then((L) => L.forEach((c) => c.postMessage({ a6: 'segar' }))),
   ]))
