@@ -1,6 +1,7 @@
 package id.asix.a6;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
@@ -31,6 +32,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -95,6 +97,9 @@ public class MainActivity extends BridgeActivity {
     private JavaScriptReplyProxy halaman;
     private String tujuan;
     private Runnable sesudahIzin;
+    /* pemasang pembaruan yang siap selagi aplikasinya tidak di depan */
+    private Intent pemasang;
+    private boolean memperbarui;
     private final ActivityResultLauncher<String> izinNotif = registerForActivityResult(new ActivityResultContracts.RequestPermission(), ya -> {
         if (sesudahIzin != null) sesudahIzin.run();
         sesudahIzin = null;
@@ -113,6 +118,7 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         if (bridge == null) return;
         Kabar.siapkan(this);
+        new Thread(() -> Perbarui.bersihkan(getApplicationContext())).start();
         Kabar.masuk = () -> kirim(null, "a6", "segar");
         if (savedInstanceState == null) bacaTujuan(getIntent());
         rapikanTepi();
@@ -221,6 +227,10 @@ public class MainActivity extends BridgeActivity {
             if (!utama || s == null) return;
             try {
                 JSONObject o = new JSONObject(s);
+                if ("perbarui".equals(o.optString("tanya"))) {
+                    perbarui(o.getInt("no"), o.getLong("kode"), balas);
+                    return;
+                }
                 if (o.has("tanya")) {
                     jawab(o.getString("tanya"), o.getInt("no"), balas);
                     return;
@@ -278,6 +288,50 @@ public class MainActivity extends BridgeActivity {
                 kirim(ke, "no", no);
             }
         }
+    }
+
+    /* ---- pembaruan aplikasinya sendiri; pasangannya src/bagian/versi.tsx ---- */
+
+    private void perbarui(int no, long kode, JavaScriptReplyProxy ke) {
+        if (memperbarui) {
+            kirim(ke, "no", no, "galat", "Pembaruannya masih diunduh. Tunggu sebentar.");
+            return;
+        }
+        memperbarui = true;
+        Uri u = Uri.parse(bridge.getServerUrl());
+        new Thread(() -> {
+            Intent t = null;
+            try {
+                t = Perbarui.siapkan(getApplicationContext(), u.getScheme() + "://" + u.getAuthority(), kode, p -> runOnUiThread(() -> kirim(ke, "unduh", p)));
+            } catch (Exception ignored) {}
+            Intent hasil = t;
+            runOnUiThread(() -> {
+                memperbarui = false;
+                if (hasil == null) {
+                    kirim(ke, "no", no, "galat", "Pembaruannya gagal diunduh. Periksa internetmu, lalu coba lagi.");
+                    return;
+                }
+                kirim(ke, "no", no);
+                pemasang = hasil;
+                /* dari latar, Android menolak membuka layar lain; dibuka begitu orangnya kembali */
+                if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) bukaPemasang();
+            });
+        }).start();
+    }
+
+    private void bukaPemasang() {
+        Intent t = pemasang;
+        pemasang = null;
+        if (t == null) return;
+        try {
+            startActivity(t);
+        } catch (ActivityNotFoundException ignored) {}
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        bukaPemasang();
     }
 
     private void gagal(JavaScriptReplyProxy ke, int no) {

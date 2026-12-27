@@ -9,6 +9,7 @@ import { BarisNotif, putuskanNotif, sambungNotif } from '../bagian/notif.tsx'
 import { hapusObrolan } from '../bagian/obrolan.ts'
 import { pesan } from '../bagian/pesan.ts'
 import { PilihanAvatar, usePakaiAvatar, usePemakai } from '../bagian/PilihanAvatar.tsx'
+import { BarisVersi } from '../bagian/versi.tsx'
 import { warnaBilah } from '../bagian/tema.ts'
 import { kueri, qSaya, type Saya } from '../data.ts'
 import { api, minta } from '../klien.ts'
@@ -80,6 +81,7 @@ export function Setelan() {
         <span className="f1"><h3>Ganti kata sandi</h3><span className="m s">Perangkat lain akan diminta masuk lagi</span></span><Ikon n="kanan" />
       </button>
       <BarisNotif />
+      <BarisVersi />
       <button className="mm" role="switch" aria-checked={malam} onClick={gantiMalam}>
         <span className="av z"><img src="/aset/tidur.webp" alt="" /></span>
         <span><h3>Mode malam</h3><span className="s">{malam ? 'Sedang menyala' : 'Lebih nyaman di tempat gelap'}</span></span>

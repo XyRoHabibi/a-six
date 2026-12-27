@@ -3,6 +3,6 @@
   "appName": "A-SIX",
   "webDir": "www",
   "server": { "url": "https://asix-a6.vercel.app", "errorPath": "luring.html" },
-  "android": { "backgroundColor": "#16171d", "appendUserAgent": " AsixAPK/2" },
+  "android": { "backgroundColor": "#16171d", "appendUserAgent": " AsixAPK/6" },
   "plugins": { "SystemBars": { "insetsHandling": "disable", "style": "DARK" } }
 }

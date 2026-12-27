@@ -29,8 +29,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,webp}', 'assets/*-latin-{opsz,wght}-normal*.woff2'],
-        /* data kelas selalu diambil dari server, tidak pernah dari simpanan */
-        navigateFallbackDenylist: [/^\/api\//],
+        /* data kelas dan file APK selalu diambil dari server, tidak pernah dari simpanan */
+        navigateFallbackDenylist: [/^\/api\//, /^\/unduh\//],
         importScripts: ['/notif-sw.js'],
         /* gambar mata kuliah semua semester terlalu banyak untuk diunduh sekaligus: disimpan begitu pernah dilihat */
         globIgnores: ['notif-sw.js', 'aset/matkul/**'],

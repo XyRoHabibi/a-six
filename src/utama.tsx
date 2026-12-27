@@ -6,6 +6,7 @@ import { Menu } from './bagian/Menu.tsx'
 import { catatRiwayat, keMenu } from './bagian/riwayat.ts'
 import { Tarik } from './bagian/Tarik.tsx'
 import { usePesan } from './bagian/pesan.ts'
+import { AjakPerbarui } from './bagian/versi.tsx'
 import { adaMatkul, pengurus, type Matkul as KodeMatkul } from '../bersama/aturan.ts'
 import { dengarNotif, sambungNotif } from './bagian/notif.tsx'
 import { hapusObrolan } from './bagian/obrolan.ts'
@@ -97,6 +98,7 @@ function Kerangka() {
       </main>
       {(adaMenu || samping) && <Menu menu={menu} pathname={pathname} angka={sisa} kelas={samping ? (adaMenu ? 'kelola' : 'kelola sub') : undefined} merek={samping} />}
       {!TANPA_TARIK.includes(pathname) && <Tarik view={view} halaman={pathname} />}
+      {siap && <AjakPerbarui />}
       <div id="toast" role="status">{isi && <p>{isi}</p>}</div>
     </>
   )

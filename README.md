@@ -20,6 +20,16 @@ Pertama kali di laptop baru: `npm install`, salin `.env.contoh` menjadi `.env` d
 | `npm run db:isi -- --sandi-baru` | Kata sandi awal baru kalau super admin lupa kata sandi |
 | `npm run db:rancang` | Membuat migrasi setelah `server/tabel.ts` diubah |
 
+## Mengeluarkan APK baru
+
+Perubahan tampilan cukup di-push. APK baru hanya untuk ikon, nama, layar pembuka, dan fitur bawaan HP:
+
+1. Naikkan `versionCode` dan `versionName` di `apk/android/app/build.gradle`, dan samakan `AsixAPK/<versionCode>` di `apk/capacitor.config.json`
+2. Di `apk/`: `npm run samakan`, lalu di `apk/android/`: `gradlew assembleRelease`
+3. `node apk/rilis.mjs "Hal baru pertama" "Hal baru kedua"`, lalu push
+
+Aplikasi yang terpasang membaca `public/unduh/versi.json` saat dibuka dan menawarkan pembaruannya sendiri.
+
 ## Isi folder
 
 - `bersama/aturan.ts`: peran dan aturan isian, dipakai server dan tampilan

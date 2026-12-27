@@ -437,3 +437,14 @@ html, body, #view { overscroll-behavior-y: contain; }
 .rd:focus-visible .pas { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .roda ~ .cp { justify-content: center; }
 .sheet .cp + .kirim { margin-top: 16px; }
+
+/* pembaruan aplikasi Android */
+.prb { display: flex; align-items: center; gap: 14px; background: var(--bg); border-radius: 24px; padding: 6px 18px 6px 8px; margin: 2px 0 16px; line-height: 1.4; }
+.prb img { width: 104px; height: 104px; object-fit: contain; flex: none; }
+.prb b { display: block; font-size: 17px; }
+.prl { list-style: disc; padding-left: 22px; line-height: 1.5; margin: 6px 0 18px; }
+.prl li + li { margin-top: 5px; }
+.kirim.mju { position: relative; overflow: hidden; opacity: 1; }
+.kirim.mju > i { position: absolute; inset: 0; background: currentColor; opacity: .22; transform-origin: left; transform: scaleX(var(--maju, 0)); transition: transform .25s linear; }
+.kirim.mju > span { position: relative; }
+@media (prefers-reduced-motion: reduce) { .kirim.mju > i { transition: none; } }
