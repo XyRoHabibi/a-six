@@ -293,5 +293,7 @@ export const isianPerangkat = z.object({
   endpoint: z.string().max(1000).refine(alamatPengirim, 'Browser ini belum didukung untuk notifikasi.'),
   keys: z.object({ p256dh: z.string().regex(/^[\w-]{80,100}=*$/), auth: z.string().regex(/^[\w-]{20,30}=*$/) }),
 })
+/** Nomor pemasangan aplikasi Android dari Firebase. */
+export const isianPerangkatHp = z.object({ fid: z.string().regex(/^[\w-]{16,64}$/) })
 export const isianNotif = z.object({ mati: z.array(z.enum(JENIS_NOTIF)).max(JENIS_NOTIF.length) })
 export const isianLibur = z.object({ libur: z.boolean() })

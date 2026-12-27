@@ -1,10 +1,11 @@
-/* Notifikasi ke HP lewat Web Push. Isinya dikunci untuk browser penerimanya, jadi layanan pengirimnya tidak bisa membacanya. */
+/* Notifikasi ke browser lewat Web Push (isinya dikunci, layanan pengirimnya tidak bisa membacanya) dan ke aplikasi Android lewat Firebase. */
 import { Hono } from 'hono'
 import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm'
 import { sendNotification } from 'web-push'
-import { isianNotif, isianPerangkat, type JenisNotif } from '../bersama/aturan.ts'
+import { isianNotif, isianPerangkat, isianPerangkatHp, type JenisNotif } from '../bersama/aturan.ts'
 import { ALAMAT, galat, isian, type Env } from './dasar.ts'
 import { db } from './db.ts'
+import { adaFirebase, kirimHp } from './firebase.ts'
 import { bolehCoba } from './login.ts'
 import { anggota, perangkat, sesi } from './tabel.ts'
 
@@ -14,11 +15,19 @@ const privateKey = process.env.VAPID_RAHASIA
 /* layanan pengirim menolak alamat http, jadi di laptop dipakai alamat contoh */
 const subject = ALAMAT?.startsWith('https://') ? ALAMAT : 'https://example.com'
 
+/* aplikasi Android disimpan di tabel yang sama, alamatnya diawali ini */
+const HP = 'fcm:'
 type Perangkat = { endpoint: string; p256dh: string; auth: string }
+const buang = (endpoint: string) => db.delete(perangkat).where(eq(perangkat.endpoint, endpoint))
 async function kirim(p: Perangkat, { judul, isi, ke }: Kabar): Promise<boolean> {
+  const pendek = isi.length > 300 ? `${isi.slice(0, 297)}...` : isi
+  if (p.endpoint.startsWith(HP)) {
+    const hasil = await kirimHp(p.endpoint.slice(HP.length), { judul, isi: pendek, ke })
+    if (hasil === 'hilang') await buang(p.endpoint)
+    return hasil === 'ok'
+  }
   if (!publicKey || !privateKey) return false
   try {
-    const pendek = isi.length > 300 ? `${isi.slice(0, 297)}...` : isi
     await sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ judul, isi: pendek, ke }), {
       vapidDetails: { subject, publicKey, privateKey }, TTL: 12 * 3600, urgency: 'high', timeout: 5000,
     })
@@ -26,7 +35,7 @@ async function kirim(p: Perangkat, { judul, isi, ke }: Kabar): Promise<boolean> 
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
     /* izinnya sudah dicabut di HP-nya */
-    if (status === 404 || status === 410) await db.delete(perangkat).where(eq(perangkat.endpoint, p.endpoint))
+    if (status === 404 || status === 410) await buang(p.endpoint)
     else console.error('Notifikasi gagal dikirim:', status ?? (e as Error).message)
     return false
   }
@@ -37,7 +46,7 @@ async function kirim(p: Perangkat, { judul, isi, ke }: Kabar): Promise<boolean> 
  * Tidak pernah melempar kesalahan: info atau tugasnya sudah tersimpan, jadi notifikasi yang gagal tidak boleh membatalkannya.
  */
 export async function kabari(jenis: JenisNotif, kabar: Kabar | ((anggotaId: string) => Kabar | null), siapa: { kecuali?: string; hanya?: string[] } = {}): Promise<number> {
-  if (!publicKey || siapa.hanya?.length === 0) return 0
+  if ((!publicKey && !adaFirebase) || siapa.hanya?.length === 0) return 0
   try {
     const semua = await db
       .select({ id: anggota.id, mati: anggota.notifMati, endpoint: perangkat.endpoint, p256dh: perangkat.p256dh, auth: perangkat.auth })
@@ -58,6 +67,14 @@ export async function kabari(jenis: JenisNotif, kabar: Kabar | ((anggotaId: stri
   }
 }
 
+/** Satu sesi satu perangkat; alamat lamanya tidak dipakai lagi kalau HP atau browsernya memberi yang baru. */
+const simpan = (sesiId: string, { endpoint, p256dh, auth }: Perangkat) =>
+  db.transaction(async (tx) => {
+    await tx.delete(perangkat).where(and(eq(perangkat.sesiId, sesiId), ne(perangkat.endpoint, endpoint)))
+    const nilai = { sesiId, p256dh, auth }
+    await tx.insert(perangkat).values({ endpoint, ...nilai }).onConflictDoUpdate({ target: perangkat.endpoint, set: nilai })
+  })
+
 export const notifikasi = new Hono<Env>()
   .get('/notifikasi', async (c) => {
     const { id, sesiId } = c.get('saya')
@@ -65,7 +82,7 @@ export const notifikasi = new Hono<Env>()
       db.select({ mati: anggota.notifMati }).from(anggota).where(eq(anggota.id, id)),
       db.select({ e: perangkat.endpoint }).from(perangkat).where(eq(perangkat.sesiId, sesiId)),
     ])
-    return c.json({ kunci: publicKey || null, mati: a!.mati, diSini: sini.length > 0 })
+    return c.json({ kunci: publicKey || null, apk: adaFirebase, mati: a!.mati, diSini: sini.length > 0 })
   })
   .put('/notifikasi', isian(isianNotif), async (c) => {
     await db.update(anggota).set({ notifMati: [...new Set(c.req.valid('json').mati)] }).where(eq(anggota.id, c.get('saya').id))
@@ -73,13 +90,11 @@ export const notifikasi = new Hono<Env>()
   })
   .put('/notifikasi/perangkat', isian(isianPerangkat), async (c) => {
     const { endpoint, keys } = c.req.valid('json')
-    const { sesiId } = c.get('saya')
-    await db.transaction(async (tx) => {
-      /* satu sesi satu perangkat; alamat lamanya tidak dipakai lagi kalau browser memberi yang baru */
-      await tx.delete(perangkat).where(and(eq(perangkat.sesiId, sesiId), ne(perangkat.endpoint, endpoint)))
-      const nilai = { sesiId, p256dh: keys.p256dh, auth: keys.auth }
-      await tx.insert(perangkat).values({ endpoint, ...nilai }).onConflictDoUpdate({ target: perangkat.endpoint, set: nilai })
-    })
+    await simpan(c.get('saya').sesiId, { endpoint, p256dh: keys.p256dh, auth: keys.auth })
+    return c.json({ ok: true })
+  })
+  .put('/notifikasi/hp', isian(isianPerangkatHp), async (c) => {
+    await simpan(c.get('saya').sesiId, { endpoint: HP + c.req.valid('json').fid, p256dh: '', auth: '' })
     return c.json({ ok: true })
   })
   .delete('/notifikasi/perangkat', async (c) => {

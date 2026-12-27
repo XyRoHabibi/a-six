@@ -1,6 +1,11 @@
 package id.asix.a6;
 
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -10,11 +15,15 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.View;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
@@ -22,9 +31,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 import com.getcapacitor.BridgeActivity;
+import com.google.firebase.messaging.FirebaseMessaging;
 import java.util.Set;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -80,6 +91,15 @@ public class MainActivity extends BridgeActivity {
     private int warna, bawah;
     private boolean malam;
 
+    /* halaman yang sedang terbuka, dan tujuan dari notifikasi yang diketuk sebelum halamannya siap */
+    private JavaScriptReplyProxy halaman;
+    private String tujuan;
+    private Runnable sesudahIzin;
+    private final ActivityResultLauncher<String> izinNotif = registerForActivityResult(new ActivityResultContracts.RequestPermission(), ya -> {
+        if (sesudahIzin != null) sesudahIzin.run();
+        sesudahIzin = null;
+    });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         /* layar bawaan Android gelap polos dan langsung dibuang, jadi yang terlihat hanya animasi kita */
@@ -92,6 +112,9 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         if (bridge == null) return;
+        Kabar.siapkan(this);
+        Kabar.masuk = () -> kirim(null, "a6", "segar");
+        if (savedInstanceState == null) bacaTujuan(getIntent());
         rapikanTepi();
         sambungkan();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -198,6 +221,10 @@ public class MainActivity extends BridgeActivity {
             if (!utama || s == null) return;
             try {
                 JSONObject o = new JSONObject(s);
+                if (o.has("tanya")) {
+                    jawab(o.getString("tanya"), o.getInt("no"), balas);
+                    return;
+                }
                 malam = o.getBoolean("malam");
                 simpanan.edit().putBoolean("malam", malam).apply();
                 warna = Color.parseColor(o.getString("atas"));
@@ -206,6 +233,104 @@ public class MainActivity extends BridgeActivity {
             if (pembuka == null) bilah();
         });
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) WebViewCompat.addDocumentStartJavaScript(w, AWAL, asal);
+    }
+
+    /* ---- notifikasi; pasangannya src/bagian/hp.ts ---- */
+
+    private void jawab(String apa, int no, JavaScriptReplyProxy ke) {
+        switch (apa) {
+            case "siap" -> {
+                halaman = ke;
+                antar();
+                kirim(ke, "no", no);
+            }
+            case "cek" -> kirim(ke, "no", no, "izin", izin());
+            case "minta" -> {
+                if (!izin().equals("belum")) {
+                    kirim(ke, "no", no, "izin", izin());
+                    return;
+                }
+                sesudahIzin = () -> kirim(ke, "no", no, "izin", izin());
+                simpanan.edit().putBoolean("izinDiminta", true).apply();
+                izinNotif.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+            case "nyala" -> {
+                Kabar.terdaftar = fid -> {
+                    Kabar.terdaftar = null;
+                    kirim(ke, "no", no, "fid", fid);
+                };
+                try {
+                    FirebaseMessaging.getInstance().register().addOnFailureListener(e -> gagal(ke, no));
+                } catch (IllegalStateException e) {
+                    /* APK ini dibuat tanpa google-services.json */
+                    gagal(ke, no);
+                }
+            }
+            case "hapus" -> {
+                try {
+                    FirebaseMessaging.getInstance().unregister().addOnCompleteListener(t -> kirim(ke, "no", no));
+                } catch (IllegalStateException e) {
+                    kirim(ke, "no", no);
+                }
+            }
+            case "setelan" -> {
+                startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                kirim(ke, "no", no);
+            }
+        }
+    }
+
+    private void gagal(JavaScriptReplyProxy ke, int no) {
+        Kabar.terdaftar = null;
+        kirim(ke, "no", no, "galat", "HP ini gagal didaftarkan. Periksa internet dan layanan Google Play, lalu coba lagi.");
+    }
+
+    /** ya, belum (masih bisa ditanyakan), atau blokir (harus lewat setelan HP). */
+    private String izin() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            return !simpanan.getBoolean("izinDiminta", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) ? "belum" : "blokir";
+        NotificationChannel s = getSystemService(NotificationManager.class).getNotificationChannel(Kabar.SALURAN);
+        return NotificationManagerCompat.from(this).areNotificationsEnabled() && (s == null || s.getImportance() != NotificationManager.IMPORTANCE_NONE) ? "ya" : "blokir";
+    }
+
+    /** `ke` null berarti halaman yang sedang terbuka. */
+    private void kirim(JavaScriptReplyProxy ke, Object... isi) {
+        JavaScriptReplyProxy p = ke == null ? halaman : ke;
+        if (p == null || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        JSONObject o = new JSONObject();
+        try {
+            for (int i = 0; i < isi.length; i += 2) o.put((String) isi[i], isi[i + 1]);
+            p.postMessage(o.toString());
+        } catch (JSONException | RuntimeException ignored) {
+            /* halamannya sudah berganti */
+        }
+    }
+
+    private void bacaTujuan(Intent t) {
+        String ke = t.getStringExtra("ke");
+        t.removeExtra("ke");
+        /* dibuka lagi dari daftar aplikasi terakhir membawa niat yang lama */
+        if ((t.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && ke != null && ke.matches("/(?!/).*")) tujuan = ke;
+    }
+
+    private void antar() {
+        if (tujuan == null || halaman == null) return;
+        kirim(null, "a6", "buka", "ke", tujuan);
+        tujuan = null;
+    }
+
+    @Override
+    protected void onNewIntent(Intent t) {
+        super.onNewIntent(t);
+        bacaTujuan(t);
+        antar();
+    }
+
+    @Override
+    public void onDestroy() {
+        Kabar.masuk = null;
+        Kabar.terdaftar = null;
+        super.onDestroy();
     }
 
     @Override

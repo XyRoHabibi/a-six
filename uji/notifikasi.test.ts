@@ -1,4 +1,4 @@
-import { createECDH, randomBytes } from 'node:crypto'
+import { createECDH, createPublicKey, createVerify, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { alamatPengirim } from '../bersama/aturan.ts'
@@ -54,13 +54,68 @@ describe('perangkat', () => {
   it('perlu masuk, dan isiannya diperiksa', async () => {
     expect((await daftar(klien(), 'x')).status).toBe(401)
     expect((await budi('PUT', '/notifikasi/perangkat', { endpoint: 'https://localhost/x', keys: kunciBrowser() })).status).toBe(400)
-    expect((await budi('GET', '/notifikasi')).data).toEqual({ kunci: 'uji', mati: [], diSini: true })
+    expect((await budi('GET', '/notifikasi')).data).toEqual({ kunci: 'uji', apk: true, mati: [], diSini: true })
     expect((await sup('GET', '/notifikasi')).data.diSini).toBe(false)
     expect((await sup('POST', '/notifikasi/coba')).status).toBe(409)
   })
   it('contoh hanya sampai ke perangkat sendiri', async () => {
     expect((await budi('POST', '/notifikasi/coba')).status).toBe(200)
     expect(penerima()).toEqual(['budi'])
+  })
+})
+
+describe('aplikasi Android', () => {
+  const fid = 'cUjiPemasangan_ABC-123'
+  let kirim: { url: string; tanda: string | null; isi: any }[] = []
+  let masuk = 0
+  let jawab: () => Response = () => Response.json({ name: 'ok' })
+  beforeAll(() => {
+    vi.stubGlobal('fetch', async (url: string, o: RequestInit) => {
+      if (url === 'https://oauth2.googleapis.com/token') {
+        masuk++
+        const [a, b, c] = new URLSearchParams(String(o.body)).get('assertion')!.split('.')
+        const publik = createPublicKey(JSON.parse(process.env.FIREBASE_KUNCI!).private_key)
+        expect(createVerify('RSA-SHA256').update(`${a}.${b}`).verify(publik, c!, 'base64url')).toBe(true)
+        expect(JSON.parse(Buffer.from(b!, 'base64url').toString())).toMatchObject({ iss: 'pengirim@uji.test', scope: 'https://www.googleapis.com/auth/firebase.messaging' })
+        return Response.json({ access_token: 'tanda-uji', expires_in: 3600 })
+      }
+      kirim.push({ url, tanda: new Headers(o.headers).get('authorization'), isi: JSON.parse(String(o.body)) })
+      return jawab()
+    })
+  })
+  afterAll(() => void vi.unstubAllGlobals())
+  const alamatBudi = async () => (await db.select().from(perangkat)).map((p) => p.endpoint).filter((e) => e === 'fcm:' + fid || e === alamat('budi'))
+  it('mendaftar menggantikan perangkat lama di sesi itu, dan isiannya diperiksa', async () => {
+    expect((await klien()('PUT', '/notifikasi/hp', { fid })).status).toBe(401)
+    for (const f of ['', 'pendek', 'ada spasi di dalam nomornya', '../' + fid]) expect((await budi('PUT', '/notifikasi/hp', { fid: f })).status).toBe(400)
+    expect((await budi('PUT', '/notifikasi/hp', { fid })).status).toBe(200)
+    expect(await alamatBudi()).toEqual(['fcm:' + fid])
+    expect((await budi('GET', '/notifikasi')).data.diSini).toBe(true)
+  })
+  it('info sampai lewat Firebase, dan browser tetap lewat jalurnya', async () => {
+    await keti('POST', '/info', { isi: 'Bawa laptop.', penting: false, matkul: null, tanggal: null })
+    expect(penerima()).toEqual(['citra'])
+    expect(kirim).toHaveLength(1)
+    expect(kirim[0]).toMatchObject({
+      url: 'https://fcm.googleapis.com/v1/projects/proyek-uji/messages:send', tanda: 'Bearer tanda-uji',
+      isi: { message: { fid, data: { isi: 'Bawa laptop.', ke: '/info' }, android: { priority: 'HIGH' } } },
+    })
+    expect(kirim[0]!.isi.message.notification).toBeUndefined()
+    expect((await budi('POST', '/notifikasi/coba')).status).toBe(200)
+    expect(kirim).toHaveLength(2)
+    expect(masuk).toBe(1)
+  })
+  it('gangguan tidak membuang perangkatnya, aplikasi yang sudah dihapus dibuang', async () => {
+    const diam = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const galat = (code: number, errorCode: string) => () => Response.json({ error: { code, status: 'X', details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode }] } }, { status: code })
+    for (const [k, n] of [[503, 'UNAVAILABLE'], [400, 'INVALID_ARGUMENT'], [404, 'UNREGISTERED']] as const) {
+      expect(await alamatBudi()).toHaveLength(1)
+      jawab = galat(k, n)
+      expect((await budi('POST', '/notifikasi/coba')).status).toBe(409)
+    }
+    diam.mockRestore()
+    expect(await alamatBudi()).toEqual([])
+    await daftar(budi, 'budi')
   })
 })
 

@@ -221,7 +221,11 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
 }
-dengarNotif((ke) => router.history.push(ke))
+dengarNotif((ke) => {
+  /* lembar yang terbuka menahan perpindahan halaman, jadi ditutup dulu */
+  document.querySelectorAll<HTMLElement>('.tirai').forEach((t) => t.click())
+  router.history.push(ke, undefined, { ignoreBlocker: true })
+})
 padaKeluar(() => {
   if (router.state.location.pathname === '/masuk') return
   kueri.clear()
