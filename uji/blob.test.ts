@@ -2,17 +2,19 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { MAKS_BERKAS } from '../bersama/aturan.ts'
 
-const { isi, minta } = vi.hoisted(() => {
+const { isi, minta, rusak } = vi.hoisted(() => {
   process.env.BLOB_READ_WRITE_TOKEN = 'uji'
-  return { isi: new Map<string, string>(), minta: [] as any[] }
+  return { isi: new Map<string, string>(), minta: [] as any[], rusak: { blob: false } }
 })
 vi.mock('@vercel/blob', () => ({
   issueSignedToken: async (o: any) => (minta.push(o), { delegationToken: 'd', clientSigningToken: 's', validUntil: o.validUntil }),
   presignUrl: async (_: unknown, o: any) => (minta.push(o), { presignedUrl: `https://blob.test/${o.pathname}` }),
   get: async (p: string) => (isi.has(p) ? { statusCode: 200, stream: new Blob([isi.get(p)!]).stream(), blob: {} } : null),
-  del: async (p: string[]) => void p.forEach((x) => isi.delete(x)),
+  del: async (p: string[]) => { if (rusak.blob) throw new Error('Blob mati'); p.forEach((x) => isi.delete(x)) },
 }))
-const { migrasi } = await import('../server/db.ts')
+const { db, migrasi } = await import('../server/db.ts')
+const { bersihkanSisa } = await import('../server/lampiran.ts')
+const { berkas } = await import('../server/tabel.ts')
 const { masukBaru, orang } = await import('./alat.ts')
 
 describe('lampiran di Vercel Blob', () => {
@@ -52,6 +54,51 @@ describe('lampiran di Vercel Blob', () => {
     expect((await citra('GET', '/berkas/' + f.id)).status).toBe(404)
     expect((await budi('DELETE', '/tugas/' + data.id)).status).toBe(200)
     expect(isi.size).toBe(0)
+  })
+  const unggah = async (k: typeof budi) => {
+    const { id } = (await k('POST', '/berkas/izin', { nama: 'a.pdf', ukuran: 3 })).data
+    isi.set(`berkas/${id}`, 'isi')
+    return id as string
+  }
+  const catatan = async (id: string) => (await db.select().from(berkas)).some((b) => b.id === id)
+  it('file yang batal dipakai langsung terhapus, hanya oleh pengunggahnya', async () => {
+    const id = await unggah(budi)
+    await citra('DELETE', '/berkas/' + id)
+    expect(isi.has('berkas/' + id)).toBe(true)
+    expect((await budi('DELETE', '/berkas/' + id)).status).toBe(200)
+    expect(isi.has('berkas/' + id)).toBe(false)
+    expect((await budi('GET', '/berkas/' + id)).status).toBe(404)
+    expect((await budi('POST', '/tugas', { ...tugas, berkas: [id] })).status).toBe(400)
+    /* unggahan yang terlambat selesai tetap tersapu */
+    isi.set('berkas/' + id, 'telat')
+    await bersihkanSisa()
+    expect(isi.has('berkas/' + id)).toBe(false)
+    expect(await catatan(id)).toBe(false)
+  })
+  it('file yang sudah menempel tidak bisa dihapus lewat jalur batal', async () => {
+    const id = await unggah(budi)
+    const t = (await budi('POST', '/tugas', { ...tugas, berkas: [id] })).data
+    await budi('DELETE', '/berkas/' + id)
+    await bersihkanSisa()
+    expect((await budi('GET', '/berkas/' + id)).status).toBe(200)
+    await budi('PUT', '/tugas/' + t.id, { ...tugas, berkas: [] })
+    expect(isi.has('berkas/' + id)).toBe(false)
+    expect(await catatan(id)).toBe(false)
+  })
+  it('penyimpanan yang sedang bermasalah dicoba lagi, tidak ada file yang tertinggal', async () => {
+    const id = await unggah(budi)
+    const t = (await budi('POST', '/tugas', { ...tugas, berkas: [id] })).data
+    rusak.blob = true
+    const catat = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await budi('DELETE', '/tugas/' + t.id)).status).toBe(200)
+    expect(catat).toHaveBeenCalled()
+    catat.mockRestore()
+    expect(await catatan(id)).toBe(true)
+    expect((await budi('GET', '/berkas/' + id)).status).toBe(404)
+    rusak.blob = false
+    await bersihkanSisa()
+    expect(isi.has('berkas/' + id)).toBe(false)
+    expect(await catatan(id)).toBe(false)
   })
   it('membatasi file yang tidak jadi dipakai', async () => {
     let status = 200

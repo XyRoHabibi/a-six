@@ -83,7 +83,7 @@ export function TulisMateri({ m, matkul, tutup }: { m?: Materi; matkul?: Matkul;
     })
   /* judul yang masih kosong diisi dari nama file pertama */
   const gantiBerkas = (berkas: Lampiran[]) => ganti({ berkas, ...(!s.judul.trim() && berkas[0] ? { judul: berkas[0].nama.replace(/\.[^.]+$/, '').slice(0, 70) } : {}) })
-  const { naik, pilih } = useUnggah(s.berkas, gantiBerkas, setSalah, ' Unggah ke Google Drive, lalu tempel tautannya.')
+  const u = useUnggah({ berkas: s.berkas, ganti: gantiBerkas, setSalah, lupakan: () => { if (!m && draf.materi) draf.materi = { ...draf.materi, berkas: [] } }, saran: ' Unggah ke Google Drive, lalu tempel tautannya.' })
   const beres = async (kata: string) => {
     if (!m) draf.materi = null
     await kueri.invalidateQueries({ queryKey: qMateri.queryKey })
@@ -96,13 +96,13 @@ export function TulisMateri({ m, matkul, tutup }: { m?: Materi; matkul?: Matkul;
       if (!s.matkul) throw new Error('Pilih mata kuliah, atau pilih Tanpa mata kuliah.')
       const h = isianMateri.safeParse({ ...s, matkul: s.matkul === 'umum' ? null : s.matkul, berkas: s.berkas.map((f) => f.id) })
       if (!h.success) throw new Error(h.error.issues[0]!.message)
-      return m ? minta(api.materi[':id'].$put({ param: { id: m.id }, json: h.data })) : minta(api.materi.$post({ json: h.data }))
+      return u.simpankan(m ? minta(api.materi[':id'].$put({ param: { id: m.id }, json: h.data })) : minta(api.materi.$post({ json: h.data })))
     },
     onSuccess: () => beres(m ? 'Materi diubah' : 'Materi dibagikan ke sekelas'),
     onError: (e) => setSalah(e.message),
   })
   const buang = useMutation({ mutationFn: () => minta(api.materi[':id'].$delete({ param: { id: m!.id } })), onSuccess: () => beres('Materi dihapus'), onError: (e) => setSalah(e.message) })
-  const sibuk = simpan.isPending || buang.isPending || !!naik
+  const sibuk = simpan.isPending || buang.isPending || !!u.naik
   return (
     <Lembar judul={m ? 'Ubah materi' : 'Materi baru'} tutup={tutup}>
       <form className="isi" noValidate onSubmit={(e) => { e.preventDefault(); setSalah(''); simpan.mutate() }}>
@@ -111,13 +111,13 @@ export function TulisMateri({ m, matkul, tutup }: { m?: Materi; matkul?: Matkul;
         <label htmlFor="mk">Mata kuliah</label>
         <PilihMatkul umum id="mk" nilai={s.matkul} ubah={(matkul) => ganti({ matkul })} />
         <p className="la">File</p>
-        <PilihBerkas berkas={s.berkas} ganti={gantiBerkas} naik={naik} pilih={pilih} />
+        <PilihBerkas berkas={s.berkas} u={u} />
         <label htmlFor="mu" className="la">Tautan <span className="m">(kalau ada)</span></label>
         <input id="mu" type="url" inputMode="url" autoCapitalize="off" autoComplete="off" maxLength={500} placeholder="Google Drive, YouTube, atau web" value={s.tautan} onChange={(e) => ganti({ tautan: e.target.value })} />
         <label htmlFor="td" className="la">Catatan <span className="m">(boleh kosong)</span></label>
         <textarea id="td" rows={2} maxLength={500} placeholder="Misalnya: baca halaman 10 sampai 24" value={s.catatan} onChange={(e) => ganti({ catatan: e.target.value })} />
         <Salah e={salah} />
-        <button className="kirim" disabled={sibuk}>{simpan.isPending ? 'Menyimpan...' : naik ? 'Menunggu file...' : m ? 'Simpan' : 'Bagikan ke sekelas'}</button>
+        <button className="kirim" disabled={sibuk}>{simpan.isPending ? 'Menyimpan...' : u.naik ? 'Menunggu file...' : m ? 'Simpan' : 'Bagikan ke sekelas'}</button>
         {m && <Hapus sibuk={sibuk} jalan={() => buang.mutate()}>Hapus materi</Hapus>}
       </form>
     </Lembar>

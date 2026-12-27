@@ -127,7 +127,7 @@ export function TulisTugas({ t, matkul, tutup }: { t?: Tugas; matkul?: Matkul; t
     tutup()
     pesan(kata)
   }
-  const { naik, pilih } = useUnggah(s.berkas, (berkas) => ganti({ berkas }), setSalah)
+  const u = useUnggah({ berkas: s.berkas, ganti: (berkas) => ganti({ berkas }), setSalah, lupakan: () => { if (!t && draf.tugas) draf.tugas = { ...draf.tugas, berkas: [] } } })
   const simpan = useMutation({
     mutationFn: () => {
       const h = isianTugas.safeParse({ ...s, matkul: s.matkul === 'umum' ? null : s.matkul || null, berkas: s.berkas.map((f) => f.id) })
@@ -135,7 +135,7 @@ export function TulisTugas({ t, matkul, tutup }: { t?: Tugas; matkul?: Matkul; t
       if (awal && awal.path[0] === 'nama') throw new Error(awal.message)
       if (!s.matkul) throw new Error('Pilih mata kuliah, atau pilih Tanpa mata kuliah.')
       if (!h.success) throw new Error(awal!.message)
-      return t ? minta(api.tugas[':id'].$put({ param: { id: t.id }, json: h.data })) : minta(api.tugas.$post({ json: h.data }))
+      return u.simpankan(t ? minta(api.tugas[':id'].$put({ param: { id: t.id }, json: h.data })) : minta(api.tugas.$post({ json: h.data })))
     },
     onSuccess: () => beres(t ? 'Tugas diubah' : s.pribadi ? 'Tugas pribadi ditambahkan' : 'Tugas dibagikan ke sekelas'),
     onError: (e) => setSalah(e.message),
@@ -145,7 +145,7 @@ export function TulisTugas({ t, matkul, tutup }: { t?: Tugas; matkul?: Matkul; t
     onSuccess: () => beres('Tugas dihapus'),
     onError: (e) => setSalah(e.message),
   })
-  const sibuk = simpan.isPending || buang.isPending || !!naik
+  const sibuk = simpan.isPending || buang.isPending || !!u.naik
   return (
     <Lembar judul={t ? 'Ubah tugas' : urus ? 'Tugas baru' : 'Tugas pribadi'} tutup={tutup}>
       <form className="isi" noValidate onSubmit={(e) => { e.preventDefault(); setSalah(''); simpan.mutate() }}>
@@ -166,9 +166,9 @@ export function TulisTugas({ t, matkul, tutup }: { t?: Tugas; matkul?: Matkul; t
         <label htmlFor="td" className="la">Deskripsi <span className="m">(boleh kosong)</span></label>
         <textarea id="td" rows={3} maxLength={2000} placeholder="Cara mengerjakan, format file, atau tempat mengumpulkan" value={s.deskripsi} onChange={(e) => ganti({ deskripsi: e.target.value })} />
         <p className="la">Lampiran <span className="m">(boleh kosong)</span></p>
-        <PilihBerkas berkas={s.berkas} ganti={(berkas) => ganti({ berkas })} naik={naik} pilih={pilih} />
+        <PilihBerkas berkas={s.berkas} u={u} />
         <Salah e={salah} />
-        <button className="kirim" disabled={sibuk}>{simpan.isPending ? 'Menyimpan...' : naik ? 'Menunggu file...' : 'Simpan'}</button>
+        <button className="kirim" disabled={sibuk}>{simpan.isPending ? 'Menyimpan...' : u.naik ? 'Menunggu file...' : 'Simpan'}</button>
         {t && <Hapus sibuk={sibuk} jalan={() => buang.mutate()}>Hapus tugas</Hapus>}
       </form>
     </Lembar>

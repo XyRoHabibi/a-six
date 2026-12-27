@@ -6,6 +6,7 @@ import { JENIS_UJIAN, kodeSemester, MATKUL } from '../bersama/aturan.ts'
 import { dariWita, hariKe, tambahHari, tulisJam, ultahBerikut, wita } from '../bersama/waktu.ts'
 import { galat, type Env } from './dasar.ts'
 import { db } from './db.ts'
+import { bersihkanSisa } from './lampiran.ts'
 import { kabari, type Kabar } from './notifikasi.ts'
 import { semesterKini } from './semester.ts'
 import { anggota, info, kuliah, modul, modulTanda, pengaturan, pengingatTerkirim, pengguna, tugas, tugasSelesai, ujian } from './tabel.ts'
@@ -109,5 +110,6 @@ export const rutePengingat = new Hono<Env>().get('/pengingat/:kapan', async (c) 
   const rahasia = process.env.CRON_SECRET
   const kapan = c.req.param('kapan')
   if (!rahasia || !cocok(c.req.header('authorization') ?? '', `Bearer ${rahasia}`) || (kapan !== 'pagi' && kapan !== 'malam')) throw galat(404, 'Tidak ditemukan.')
+  await bersihkanSisa().catch((e) => console.error('Sisa file gagal dibersihkan:', e))
   return c.json({ terkirim: await kirimPengingat(kapan) })
 })

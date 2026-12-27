@@ -3,7 +3,8 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { galat } from './dasar.ts'
 
-const diBlob = !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN)
+/** Browser mengirim filenya langsung ke Vercel Blob, tidak lewat server. */
+export const diBlob = !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN)
 const blob = () => import('@vercel/blob')
 const folder = resolve(process.env.FOLDER_BERKAS ?? '.data/berkas')
 /* id selalu dibuat server (uuid); nama asli file tidak pernah dipakai sebagai alamat */
@@ -38,14 +39,15 @@ export async function bacaBerkas(id: string): Promise<ReadableStream<Uint8Array>
   const h = await (await blob()).get(alamatBlob(id), { access: 'private' })
   return h?.statusCode === 200 ? h.stream : null
 }
-/** Datanya sudah terhapus lebih dulu, jadi file yang gagal dihapus hanya dicatat. */
-export async function hapusBerkas(id: string[]) {
-  if (!id.length) return
+/** Menghapus isi file. Menghasilkan false kalau gagal, supaya catatannya disimpan untuk dicoba lagi. */
+export async function hapusBerkas(id: string[]): Promise<boolean> {
   try {
     if (diBlob) await (await blob()).del(id.map(alamatBlob))
     else await Promise.all(id.map((i) => rm(alamat(i), { force: true })))
+    return true
   } catch (e) {
     console.error('File gagal dihapus:', e)
+    return false
   }
 }
 

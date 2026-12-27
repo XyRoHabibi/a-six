@@ -6,11 +6,11 @@ import {
   adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianInfo, isianKuliah, isianLibur, isianSelesai, isianSemester, isianTugas, isianUjian, JENIS_UJIAN, kodeSemester, MAKS_BERKAS, MATKUL, pengurus, punyaLab, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, HARI, tulisHari, tulisJam, wita } from '../bersama/waktu.ts'
-import { bacaBerkas, hapusBerkas, kepalaBerkas, simpanBerkas, tautanKirim } from './berkas.ts'
+import { bacaBerkas, kepalaBerkas, simpanBerkas, tautanKirim } from './berkas.ts'
 import { galat, HILANG, isian, wajibPengurus, wajibSuper, type Env, type Saya } from './dasar.ts'
 import { db } from './db.ts'
 import { kabari } from './notifikasi.ts'
-import { bersihkanSisa, belumDipakai, pasangLampiran } from './lampiran.ts'
+import { belumDipakai, bersihkanSisa, buang, buangSendiri, pasangLampiran, tandaiBuang } from './lampiran.ts'
 import { semesterKini } from './semester.ts'
 import { anggota, berkas, catatan, dosen, info, kuliah, pengaturan, tugas, tugasSelesai, ujian } from './tabel.ts'
 
@@ -27,7 +27,7 @@ const namaBersih = (n: string) => n.replace(/[\p{Cc}/\\]/gu, '').slice(-120) || 
 async function cekJatahBerkas(id: string) {
   await bersihkanSisa()
   const [n] = await db.select({ n: count() }).from(berkas).where(and(belumDipakai, eq(berkas.pengunggahId, id)))
-  if (n!.n >= 20) throw galat(429, 'Terlalu banyak file yang belum dipakai. Coba lagi besok.')
+  if (n!.n >= 20) throw galat(429, 'Terlalu banyak file yang belum dipakai. Coba lagi nanti.')
 }
 
 /* ---------- tugas ---------- */
@@ -217,18 +217,18 @@ export const kelas = new Hono<Env>()
       await tx.update(tugas).set({ ...isi, batas }).where(eq(tugas.id, lama.id))
       return pasangLampiran(tx, { tugasId: lama.id }, file, saya)
     })
-    await hapusBerkas(lepas)
+    await buang(lepas)
     if (!lama.pemilikId && +batas !== +lama.batas) await kabari('tugas', { judul: `Batas kumpul berubah: ${isi.nama}`, isi: `Sekarang ${kapanKumpul(batas)}`, ke: '/tugas', matkul: isi.matkul }, { kecuali: saya.id })
     return c.json({ id: lama.id })
   })
   .delete('/tugas/:id', async (c) => {
     const t = await tugasBisaDiubah(c.req.param('id'), c.get('saya'))
     const file = await db.transaction(async (tx) => {
-      const f = await tx.delete(berkas).where(eq(berkas.tugasId, t.id)).returning({ id: berkas.id })
+      const f = await tx.update(berkas).set(tandaiBuang).where(eq(berkas.tugasId, t.id)).returning({ id: berkas.id })
       await tx.delete(tugas).where(eq(tugas.id, t.id))
       return f
     })
-    await hapusBerkas(file.map((f) => f.id))
+    await buang(file)
     return c.json({ ok: true })
   })
   .put('/tugas/:id/selesai', isian(isianSelesai), async (c) => {
@@ -262,6 +262,11 @@ export const kelas = new Hono<Env>()
     await simpanBerkas(id, new Uint8Array(await f.arrayBuffer()))
     await db.insert(berkas).values({ id, nama, ukuran: f.size, pengunggahId: saya.id })
     return c.json({ id, nama, ukuran: f.size })
+  })
+  /* yang sudah menempel ke tugas atau materi dihapus lewat tugas atau materinya */
+  .delete('/berkas/:id', async (c) => {
+    await buangSendiri(c.req.param('id'), c.get('saya'))
+    return c.json({ ok: true })
   })
   .get('/berkas/:id', async (c) => {
     const saya = c.get('saya')

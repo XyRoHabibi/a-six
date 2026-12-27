@@ -6,11 +6,10 @@ import {
   adaMatkul, isianAbsen, isianAturanAbsen, isianDibaca, isianKelompok, isianMateri, isianModul, isianTanda, kodeSemester, MATKUL, pengurus, punyaLab, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, wita } from '../bersama/waktu.ts'
-import { hapusBerkas } from './berkas.ts'
 import { galat, HILANG, isian, kembar, wajibPengurus, type Env } from './dasar.ts'
 import { db } from './db.ts'
 import { kabari } from './notifikasi.ts'
-import { pasangLampiran } from './lampiran.ts'
+import { buang, pasangLampiran, tandaiBuang } from './lampiran.ts'
 import { semesterKini } from './semester.ts'
 import { absen, anggota, aturanAbsen, berkas, kelompok, materi, modul, modulTanda, pengguna } from './tabel.ts'
 
@@ -158,17 +157,17 @@ export const belajar = new Hono<Env>()
       if (!(await tx.update(materi).set(isi).where(eq(materi.id, id)).returning({ id: materi.id })).length) throw galat(404, HILANG)
       return pasangLampiran(tx, { materiId: id }, file, c.get('saya'))
     })
-    await hapusBerkas(lepas)
+    await buang(lepas)
     return c.json({ id })
   })
   .delete('/materi/:id', wajibPengurus, async (c) => {
     const id = c.req.param('id')
     const file = await db.transaction(async (tx) => {
-      const f = await tx.delete(berkas).where(eq(berkas.materiId, id)).returning({ id: berkas.id })
+      const f = await tx.update(berkas).set(tandaiBuang).where(eq(berkas.materiId, id)).returning({ id: berkas.id })
       await tx.delete(materi).where(eq(materi.id, id))
       return f
     })
-    await hapusBerkas(file.map((f) => f.id))
+    await buang(file)
     return c.json({ ok: true })
   })
 
