@@ -191,6 +191,10 @@ button { transition: filter .15s; }
 @media (min-width: 960px) {
   #nav.kelola { left: 0; top: 0; bottom: 0; width: 236px; translate: none; border-radius: 0; padding: 26px 16px; display: flex; flex-direction: column; gap: 6px; background: var(--p); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   #nav.kelola button { flex-direction: row; justify-content: flex-start; gap: 13px; height: 52px; padding: 0 16px; border-radius: 18px; font-size: 16px; }
+  /* menu samping tidak digeser, jadi latarnya di tombolnya sendiri */
+  #nav.kelola { touch-action: auto; }
+  #nav.kelola .glb { display: none; }
+  #nav.kelola [aria-current] { background: var(--gb); box-shadow: inset 0 1px 0 var(--gk), inset 0 0 0 1px var(--gr); }
   #nav.kelola .mrk { display: flex; align-items: center; gap: 11px; margin: 0 0 22px 10px; font: 800 25px/1 'Bricolage Grotesque Variable', system-ui, sans-serif; letter-spacing: -.03em; }
   .mrk .lg { width: 50px; fill: none; stroke: var(--me); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
   /* semua halaman pengelola selebar sama, supaya judulnya tidak berpindah */

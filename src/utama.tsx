@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useLocation, useRouter } from '@tanstack/react-router'
-import { Ikon, Lambang } from './bagian/dasar.tsx'
+import { Menu } from './bagian/Menu.tsx'
 import { usePesan } from './bagian/pesan.ts'
 import { adaMatkul, pengurus, type Matkul as KodeMatkul } from '../bersama/aturan.ts'
 import { dengarNotif, sambungNotif } from './bagian/notif.tsx'
@@ -91,17 +91,7 @@ function Kerangka() {
       <main id="view" tabIndex={-1} ref={view} key={pathname} className={`v-${pathname.split('/')[2] ? (RINCI[nama] ?? nama) : nama} masuk`}>
         <Outlet />
       </main>
-      <nav id="nav" className={samping ? (adaMenu ? 'kelola' : 'kelola sub') : undefined} aria-label="Menu utama" style={{ '--jumlah': menu.length } as React.CSSProperties}>
-        {samping && <p className="mrk"><Lambang />A-SIX</p>}
-        {(adaMenu || samping) &&
-          menu.map((m) => (
-            <button key={m.ke} onClick={() => router.navigate({ to: m.ke })} aria-current={m.ke === pathname ? 'page' : undefined} aria-label={sisa[m.ke]?.[0] ? `${m.nama}, ${sisa[m.ke]!.join(' ')}` : undefined}>
-              <Ikon n={m.ikon} />
-              {m.nama}
-              {!!sisa[m.ke]?.[0] && <u>{sisa[m.ke]![0] > 9 ? '9+' : sisa[m.ke]![0]}</u>}
-            </button>
-          ))}
-      </nav>
+      {(adaMenu || samping) && <Menu menu={menu} pathname={pathname} angka={sisa} kelas={samping ? (adaMenu ? 'kelola' : 'kelola sub') : undefined} merek={samping} />}
       <div id="toast" role="status">{isi && <p>{isi}</p>}</div>
     </>
   )
