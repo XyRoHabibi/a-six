@@ -16,12 +16,15 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#e3e7ea',
-        theme_color: '#e3e7ea',
+        /* layar bawaan HP; harus sama dengan bingkai pertama di pembuka.js */
+        background_color: '#dc7233',
+        theme_color: '#dc7233',
         icons: [
           { src: '/ikon/ikon-192.png?v=2', sizes: '192x192', type: 'image/png' },
           { src: '/ikon/ikon-512.png?v=2', sizes: '512x512', type: 'image/png' },
-          { src: '/ikon/penuh-512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          /* Android memilih yang terdekat di atas ukuran idealnya: 432 untuk layar utama, 768 untuk layar pembuka */
+          { src: '/ikon/penuh-432.png', sizes: '432x432', type: 'image/png', purpose: 'maskable' },
+          { src: '/ikon/buka-768.png', sizes: '768x768', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
