@@ -359,3 +359,5 @@ a.kra { display: grid; place-items: center; text-decoration: none; }
 .ujl .m.s { margin: 2px 0 -2px 4px; font-weight: 600; }
 .ujh { display: grid; gap: 8px; margin-bottom: 14px; }
 @media (min-width: 900px) { .ujl { max-width: 640px; } }
+/* ikon 3D di depan baris menu panel */
+.rw.ig > img { flex: none; width: 52px; height: 52px; margin: -4px 0 -4px -5px; }
