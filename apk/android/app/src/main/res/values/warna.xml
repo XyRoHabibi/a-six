@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- layar bawaan Android; harus sama dengan Pembuka.GELAP -->
+    <color name="pembuka">#16171d</color>
+    <color name="ikon">#dc7233</color>
+</resources>

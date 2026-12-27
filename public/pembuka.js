@@ -1,13 +1,14 @@
 /* layar pembuka: main saat aplikasi pertama dibuka, ketuk untuk melewati. Tandanya di sessionStorage: tetap ada saat dimuat ulang, hilang saat aplikasi atau tabnya ditutup */
 (()=>{const e=document.getElementById('sp');let sudah=0;try{sudah=sessionStorage.getItem('a6-pembuka');sessionStorage.setItem('a6-pembuka','1')}catch{}
-if(sudah||/langsung/.test(location.search))return e.remove();
-const W=e.clientWidth,H=e.clientHeight,M=Math.min(W*1.15,H*.56,520),t=(H-M*.565-172)/2-M*.3,n=t+M*.865+18,v=(k,x)=>e.style.setProperty(k,x);
-/* bingkai pertama menyamai layar bawaan HP: maskot 176px dan nama 32px di tengah; Android menaruhnya sedikit ke atas */
-const C=H/2-(/Android/.test(navigator.userAgent)?22:0);
-v('--M',M+'px');v('--sm',176/M);v('--ym',C-26.4-t-M*.511+'px');v('--sb',32/84);v('--yb',C+52-n-44.5+'px');
-e.querySelector('.sm').style.top=t+'px';e.querySelector('.sj').style.top=n+'px';
+/* di APK, layar pembukanya sudah dimainkan Android sendiri */
+if(sudah||/langsung/.test(location.search)||/AsixAPK/.test(navigator.userAgent))return e.remove();
+const W=e.clientWidth,H=e.clientHeight,M=Math.min(W*1.15,H*.56,520),t=(H-M*.565-172)/2-M*.3,s=W/(M*.381),v=(k,x)=>e.style.setProperty(k,x);
+v('--M',M+'px');v('--s0',s);v('--y0',H/2-t-M*.511+'px');v('--s1',Math.max(W/2/(M*.18),H/2/(M*.098)));
+e.querySelectorAll('.sm').forEach(x=>x.style.top=t+'px');e.querySelector('.sj').style.top=t+M*.865+18+'px';
+/* PWA di Android tidak bisa memakai layar bawaan polos: wajah kecilnya 120px, sedikit di atas tengah */
+if(/Android/.test(navigator.userAgent)&&matchMedia('(display-mode:standalone)').matches){v('--sk',120/(M*.381));v('--yk',H/2-22-t-M*.511+'px');e.className='nyala hp'}
 /* bilah status ikut warna layar pembuka, lalu dikembalikan kecuali halamannya sudah menggantinya sendiri */
-const bar=document.querySelector('meta[name=theme-color]');let asli=bar.content,punya='';const warnai=w=>{if(bar.content!==punya)asli=bar.content;bar.content=punya=w},lepas=()=>{if(bar.content===punya)bar.content=asli};warnai('#dc7233');
+const bar=document.querySelector('meta[name=theme-color]');let asli=bar.content,punya='';const warnai=w=>{if(bar.content!==punya)asli=bar.content;bar.content=punya=w},lepas=()=>{if(bar.content===punya)bar.content=asli};warnai('#16171d');
 let selesai=0;const tunggu=n=>new Promise(r=>setTimeout(r,n)),diam=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const tutup=cepat=>{if(selesai)return;selesai=1;lepas();removeEventListener('keydown',lewat);if(diam)return e.remove();
 /* di halaman masuk latarnya sama, jadi maskotnya cukup berjalan ke tempatnya, lalu isian naik dari bawah */
@@ -21,4 +22,4 @@ const g=document.querySelector('#view .hk img'),a=e.getBoundingClientRect(),b=g&
 e.animate([{clipPath:'circle('+Math.hypot(Math.max(x,W-x),Math.max(y,H-y))+'px at '+x+'px '+y+'px)'},{clipPath:'circle('+r+'px at '+x+'px '+y+'px)'}],{duration:d,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'});e.animate([{opacity:1},{opacity:0}],{duration:140,delay:d-60,fill:'forwards'});setTimeout(()=>e.remove(),d+90)},lewat=()=>tutup(1);
 e.addEventListener('click',lewat);addEventListener('keydown',lewat);
 if(diam){e.className='';tunggu(1200).then(()=>tutup());return}
-Promise.all([tunggu(200),Promise.race([Promise.all([e.querySelector('img').decode().catch(()=>0),document.fonts.load("800 84px 'Bricolage Grotesque Variable'").catch(()=>0)]),tunggu(2500)])]).then(()=>{if(selesai)return;e.className='buka';warnai(document.documentElement.classList.contains('gelap')?'#47200f':'#ec9862');return tunggu(2050).then(()=>tutup())})})()
+Promise.all([tunggu(1080),Promise.race([e.querySelector('img').decode().catch(()=>0),tunggu(2500)])]).then(()=>{if(selesai)return;e.className='buka';warnai(document.documentElement.classList.contains('gelap')?'#47200f':'#ec9862');return tunggu(2500).then(()=>tutup())})})()

@@ -1,0 +1,15 @@
+{
+  "name": "a6-apk",
+  "private": true,
+  "description": "Pembungkus Android untuk aplikasi kelas A-SIX; isinya diambil dari website",
+  "scripts": {
+    "samakan": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

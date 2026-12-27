@@ -15,6 +15,8 @@ const baca = (k: string) => { try { return localStorage.getItem(k) } catch { ret
 
 const bisa = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+/* aplikasi Android (folder apk/) belum bisa menerima notifikasi */
+const APK = navigator.userAgent.includes('AsixAPK')
 const terpasang = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 type Keadaan = 'nyala' | 'mati' | 'ditolak' | 'pasang' | 'takbisa'
@@ -80,7 +82,7 @@ export function dengarNotif(buka: (ke: string) => void) {
   })
 }
 
-const STATUS: Record<Keadaan, string> = { nyala: 'Menyala di perangkat ini', mati: 'Belum menyala di perangkat ini', ditolak: 'Diblokir di browser ini', pasang: 'Pasang aplikasinya dulu', takbisa: 'Browser ini belum mendukung' }
+const STATUS: Record<Keadaan, string> = { nyala: 'Menyala di perangkat ini', mati: 'Belum menyala di perangkat ini', ditolak: 'Diblokir di browser ini', pasang: 'Pasang aplikasinya dulu', takbisa: APK ? 'Belum ada di aplikasi ini' : 'Browser ini belum mendukung' }
 
 export function BarisNotif() {
   const { data } = useQuery(qNotif)
@@ -170,7 +172,7 @@ export function LembarNotif({ tutup }: { tutup: () => void }) {
         </>
       )}
       {k === 'ditolak' && <p className="ntp">Notifikasi untuk aplikasi ini diblokir. Ketuk ikon di sebelah kiri alamat web, buka izin situs, ubah Notifikasi menjadi Izinkan, lalu muat ulang halamannya. Kalau aplikasinya sudah dipasang, buka info aplikasi A-SIX di setelan HP.</p>}
-      {k === 'takbisa' && <p className="ntp">Browser ini tidak bisa menerima notifikasi. Buka aplikasinya di Chrome, bukan dari dalam WhatsApp atau Instagram.</p>}
+      {k === 'takbisa' && <p className="ntp">{APK ? 'Notifikasi untuk aplikasi Android ini menyusul. Sementara ini, buka alamat webnya di Chrome dan nyalakan notifikasinya di sana.' : 'Browser ini tidak bisa menerima notifikasi. Buka aplikasinya di Chrome, bukan dari dalam WhatsApp atau Instagram.'}</p>}
       {k === 'nyala' && (
         <>
           <div className="vsw">

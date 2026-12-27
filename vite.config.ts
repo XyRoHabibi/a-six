@@ -17,8 +17,8 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         /* layar bawaan HP; harus sama dengan bingkai pertama di pembuka.js */
-        background_color: '#dc7233',
-        theme_color: '#dc7233',
+        background_color: '#16171d',
+        theme_color: '#16171d',
         icons: [
           { src: '/ikon/ikon-192.png?v=2', sizes: '192x192', type: 'image/png' },
           { src: '/ikon/ikon-512.png?v=2', sizes: '512x512', type: 'image/png' },
