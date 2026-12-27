@@ -182,7 +182,7 @@ export function Beranda() {
         ))}
         <AjakNotif />
       </div>
-      <div className="brd-kanan">
+      <div>
         {teratas && (
           <section className="ct">
             <header>

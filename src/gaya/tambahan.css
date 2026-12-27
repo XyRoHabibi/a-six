@@ -235,7 +235,7 @@ a.lf { color: inherit; text-decoration: none; padding-right: 15px; }
 .jtk > b { width: 54px; flex: none; font-size: 14px; line-height: 1.4; font-weight: 700; }
 #nav.sub { display: none; }
 @media (min-width: 600px) {
-  #app:has(:is(.v-info, .v-tugas, .v-jadwal)) { --lebar: 640px; }
+  #app:has(:is(.v-beranda, .v-info, .v-tugas, .v-jadwal)) { --lebar: 640px; }
   .v-matkul .lm { padding-inline: max(16px, calc((100% - 640px) / 2)); }
   .v-matkul .dt { height: 340px; }
   .v-matkul .dt > img { top: -8px; }
@@ -243,15 +243,6 @@ a.lf { color: inherit; text-decoration: none; padding-right: 15px; }
 }
 @media (min-width: 960px) {
   #nav.sub { display: flex; }
-  #app:has(.v-beranda) { --lebar: 1000px; }
-  .brd { grid-template: auto 1fr / minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 24px; }
-  .brd-kanan { grid-area: 1 / 2 / span 2; }
-  .brd-kanan > :first-child { margin-top: 0; }
-  .brd-bawah > .sb:first-child { margin-top: 14px; }
-  .hr0 .at0 { height: 300px; }
-  .hr0 .at0 > img { width: 290px; top: 26px; }
-  .hr0 .ki h2 { font-size: 36px; max-width: 220px; }
-  .hr0 .dh { max-width: 220px; }
   .gs { margin: 0; padding: 0 0 2px; flex-wrap: wrap; overflow: visible; }
   .pnl { grid-template: 'atas atas' 'kelas isi' 'kelas sandi' 'kelas urus' 1fr / minmax(0, 1.5fr) minmax(320px, 1fr); }
   .pnl-isi { grid-area: isi; }
@@ -304,7 +295,6 @@ a.lf { color: inherit; text-decoration: none; padding-right: 15px; }
   .v-lab .ls h2 { max-width: 420px; }
   .v-lab .ls p { max-width: 420px; }
   .v-lab .ls > img { right: 40px; }
-  .brd .ft { margin: 0; }
 }
 @media (min-width: 960px) { .v-materi .fr { flex-wrap: wrap; overflow: visible; } }
 @media (max-width: 374px) {
