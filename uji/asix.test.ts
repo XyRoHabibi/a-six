@@ -15,7 +15,7 @@ const d = {
   kini: { tanggal: '2027-04-06', menit: 550 },
   saya: orang('1', 'Budi'),
   anggota: [orang('1', 'Budi'), orang('2', 'Citra', 'keti', '04-09'), orang('3', 'Dewi', 'admin')],
-  jadwal: { semester: 2, kuliah: [kuliah('diskrit', 0, 480, 'Ruang 201'), kuliah('basis', 1, 600, 'Lab 1', true), kuliah('aljabar', 2, 480, 'Ruang 202')], dosen: { basis: 'Hendra Contoh' } },
+  jadwal: { semester: 2, kuliah: [kuliah('diskrit', 0, 480, 'Ruang 201'), kuliah('basis', 1, 600, 'Lab 1', true), kuliah('aljabar', 2, 480, 'Ruang 202')], dosen: { basis: 'Hendra Contoh' }, ujian: [] },
   info: [{ id: 'i', isi: 'Aljabar pindah ke Ruang 305.', matkul: 'aljabar', tanggal: '2027-04-07', penting: false, baru: true, dibuat: iso('2027-04-06', '08:00'), penulis: { nama: 'Citra', peran: 'keti' } }],
   tugas: [
     { id: 'a', nama: 'Laporan lama', matkul: 'basis', batas: iso('2027-04-05', '23:59'), selesai: false, pribadi: false, berkas: [] },
@@ -61,6 +61,21 @@ describe('Asix AI', () => {
     ['resep nasi goreng', /^Aku belum tahu jawabannya/],
     ['???', /^Aku belum tahu jawabannya/],
   ])('%s', (q, benar) => expect(t(q).teks).toMatch(benar))
+  it('jadwal ujian', () => {
+    const U = (matkul: string, tanggal: string, mulai: number, ruang: string) => ({ id: matkul, matkul, jenis: 'uas', tanggal, mulai, selesai: mulai + 120, ruang })
+    const u = { ...d, jadwal: { ...d.jadwal, ujian: [U('orkom', '2027-04-05', 480, 'U1'), U('basis', '2027-04-07', 480, 'U3_04'), U('aljabar', '2027-04-07', 615, 'U4_01'), U('struktur', '2027-04-14', 480, 'U2')] } } as DataKelas
+    const kosong = { ...u, jadwal: { ...u.jadwal, kuliah: [] } } as DataKelas
+    const T = (q: string, x = u) => jawab(q, x)
+    expect(T('jadwal uas').teks).toMatch(/^Masih ada 3 UAS\. Yang paling dekat UAS Basis Data besok jam 08\.00 di U3_04\./)
+    expect(T('jadwal uas').daftar).toHaveLength(3)
+    expect(T('besok ujian apa').teks).toMatch(/^Besok ada 2 ujian/)
+    expect(T('besok ada apa').teks).toMatch(/^Besok ada 2 ujian/)
+    expect(T('uas aljabar dimana').teks).toBe('UAS Aljabar Linier besok jam 10.15–12.15 di U4_01. Jangan lupa kartu ujiannya.')
+    expect(T('lusa ada ujian?').teks).toMatch(/^Kamis, 8 April tidak ada ujian\. Yang paling dekat UAS Basis Data/)
+    expect(T('uts kapan').teks).toBe('Jadwal UTS belum ada.')
+    expect(T('jadwal', kosong).teks).toMatch(/^Masih ada 3 ujian/)
+    expect(T('besok kuliah apa', { ...d }).teks).toMatch(/^Besok ada 1 kuliah/)
+  })
   it('mengingat topik sebelumnya', () => {
     expect(t('kalau besok?', 'tugas').teks).toMatch(/Latihan graf, dikumpul besok/)
     expect(t('kalau diskrit?', 'absen').teks).toMatch(/tinggal 2 kali/)

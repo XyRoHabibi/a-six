@@ -1,6 +1,6 @@
 import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, smallint, text, timestamp, unique } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
-import { PERAN, SEMESTER_AWAL, type Alasan, type JenisNotif, type Kelompok, type Matkul, type Tautan } from '../bersama/aturan.ts'
+import { PERAN, SEMESTER_AWAL, type Alasan, type JenisNotif, type JenisUjian, type Kelompok, type Matkul, type Tautan } from '../bersama/aturan.ts'
 
 const waktu = (n: string) => timestamp(n, { withTimezone: true })
 
@@ -114,6 +114,21 @@ export const kuliah = pgTable('kuliah', {
   online: boolean('online').notNull().default(false),
   praktikum: boolean('praktikum').notNull().default(false),
 })
+/** Ujian bertanggal; satu mata kuliah punya paling banyak satu UTS dan satu UAS. */
+export const ujian = pgTable(
+  'ujian',
+  {
+    id: text('id').primaryKey(),
+    matkul: text('matkul').$type<Matkul>().notNull(),
+    jenis: text('jenis').$type<JenisUjian>().notNull(),
+    tanggal: date('tanggal', { mode: 'string' }).notNull(),
+    /** menit sejak tengah malam, WITA */
+    mulai: smallint('mulai').notNull(),
+    selesai: smallint('selesai').notNull(),
+    ruang: text('ruang').notNull(),
+  },
+  (t) => [unique('ujian_satu').on(t.matkul, t.jenis)],
+)
 const penulis = () => text('penulis_id').references(() => anggota.id, { onDelete: 'set null' })
 export const info = pgTable(
   'info',

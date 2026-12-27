@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { MATKUL, pengurus } from '../../bersama/aturan.ts'
-import { HARI, hariKe, tulisHari, tulisJam } from '../../bersama/waktu.ts'
+import { JENIS_UJIAN, MATKUL, pengurus } from '../../bersama/aturan.ts'
+import { HARI, hariKe, selisihHari, tulisHari, tulisJam } from '../../bersama/waktu.ts'
 import { daftarUltah } from '../bagian/asix.ts'
 import { AjakNotif } from '../bagian/notif.tsx'
 import { Ucapan } from '../bagian/ucapan.tsx'
@@ -11,7 +11,7 @@ import { belumDipilih } from '../bagian/voting.ts'
 import { Avatar, Ikon, Kosong, Lambang, Lembar, Sirkuit } from '../bagian/dasar.tsx'
 import { keteranganTulis, Lonceng, namaPenulis, TulisInfo } from '../bagian/info.tsx'
 import { VideoPerlu } from '../bagian/lab.tsx'
-import { berikutnya, diHari, InfoKuliah, infoTeratas, infoUntuk, jam, tempat, useKini, type Kini } from '../bagian/kuliah.tsx'
+import { berikutnya, diHari, InfoKuliah, infoTeratas, infoUntuk, jam, KartuUjian, lagi, sebutUjian, sisaUjian, tempat, ujianDekat, useKini, type Kini } from '../bagian/kuliah.tsx'
 import { DaftarTugas, pilahTugas } from '../bagian/tugas.tsx'
 import { qAkun, qAnggota, qInfo, qJadwal, qMateri, qSaya, qTugas, qVoting } from '../data.ts'
 
@@ -71,13 +71,14 @@ export function KartuTeman() {
   )
 }
 
-/** Pengingat kuliah yang sedang berlangsung atau yang berikutnya. */
+/** Pengingat ujian atau kuliah yang sedang berlangsung, atau yang berikutnya. */
 function KuliahBerikut({ kini }: { kini: Kini }) {
   const ke = useNavigate()
   const { data: saya } = useSuspenseQuery(qSaya)
   const { data: jadwal } = useSuspenseQuery(qJadwal)
   const { data: info } = useSuspenseQuery(qInfo)
-  const b = berikutnya(jadwal, kini)
+  const u = ujianDekat(jadwal, kini)
+  const b = u ? { k: u, tanggal: u.tanggal, hari: selisihHari(kini.tanggal, u.tanggal) } : berikutnya(jadwal, kini)
   if (!b)
     return (
       <Kosong gambar="tidur" judul="Jadwal belum diisi">
@@ -87,7 +88,9 @@ function KuliahBerikut({ kini }: { kini: Kini }) {
   const { k, hari, tanggal } = b
   const jalan = hari === 0 && k.mulai <= kini.menit
   const sisa = k.mulai - kini.menit
-  const besar = hari ? <span className="n">{tulisJam(k.mulai)}</span>
+  const letak = 'jenis' in k ? k.ruang : tempat(k)
+  const besar = hari > 7 ? <><span className="n">{hari}</span> hari lagi</>
+    : hari ? <span className="n">{tulisJam(k.mulai)}</span>
     : jalan ? <>Sampai jam<br /><span className="n">{tulisJam(k.selesai)}</span></>
     : sisa < 100 ? <><span className="n">{sisa}</span> menit lagi</>
     : <><span className="n">{Math.floor(sisa / 60)}</span> jam{sisa % 60 ? ` ${sisa % 60} menit` : ''} lagi</>
@@ -99,14 +102,29 @@ function KuliahBerikut({ kini }: { kini: Kini }) {
           <Sirkuit n={MATKUL[k.matkul].gaya} />
           <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
           <span className="ki">
-            <b>{jalan ? 'Sekarang' : hari === 0 ? `Jam ${k.mulai % 60 ? tulisJam(k.mulai) : k.mulai / 60} nanti` : hari === 1 ? 'Besok' : HARI[hariKe(tanggal)] + (hari === 7 ? ' depan' : '')}</b>
+            <b>{u && `${JENIS_UJIAN[u.jenis]} `}{(jalan ? 'Sekarang' : hari === 0 ? `Jam ${k.mulai % 60 ? tulisJam(k.mulai) : k.mulai / 60} nanti` : hari === 1 ? 'Besok' : HARI[hariKe(tanggal)] + (hari >= 7 ? ' depan' : '')).replace(/^./, (h) => (u ? h.toLowerCase() : h))}</b>
             <h2>{MATKUL[k.matkul].pendek}</h2>
-            {jadwal.dosen[k.matkul] && <span className="dh">{jadwal.dosen[k.matkul]}</span>}
-            <span className="rg">{besar}<br />{tempat(k)}, {jam(k)}</span>
+            {u ? <span className="dh">Bawa kartu ujian</span> : jadwal.dosen[k.matkul] && <span className="dh">{jadwal.dosen[k.matkul]}</span>}
+            <span className="rg">{besar}<br />{letak}, {jam(k)}</span>
           </span>
         </button>
       </div>
       <InfoKuliah info={pengumuman} />
+    </>
+  )
+}
+
+/** Ujian sesudah yang tampil di kartu besar. */
+function UjianNanti({ kini }: { kini: Kini }) {
+  const ke = useNavigate()
+  const { data: jadwal } = useSuspenseQuery(qJadwal)
+  const { data: info } = useSuspenseQuery(qInfo)
+  const sisa = sisaUjian(jadwal, kini)
+  if (sisa.length < 2 || !ujianDekat(jadwal, kini)) return null
+  return (
+    <>
+      <div className="sb"><h2>{sebutUjian(sisa).replace(/^u/, 'U')} berikutnya</h2><button onClick={() => ke({ to: '/jadwal' })}>Lihat semua</button></div>
+      <div className="ujh">{sisa.slice(1, 4).map((u) => <KartuUjian key={u.id} u={u} kini={kini} info={info} tanda={`${lagi(u.tanggal, kini)}: `} />)}</div>
     </>
   )
 }
@@ -174,6 +192,7 @@ export function Beranda() {
       <div>
         <KuliahBerikut kini={kini} />
         <MenuFitur ultah={ultah.length} />
+        <UjianNanti kini={kini} />
         {ultah.map(({ o }) => (
           <button key={o.id} className="rw ulr" onClick={() => (o.id === saya.id ? ke({ to: '/ultah' }) : setUcap(o.id))}>
             <Avatar a={o.avatar} nama={o.panggilan} />

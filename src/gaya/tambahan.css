@@ -274,9 +274,9 @@ a.lf { color: inherit; text-decoration: none; padding-right: 15px; }
   .v-jadwal:has(.mgu) :is(.pj, .aksi) { max-width: 480px; }
   .mgu { grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .mgu section { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .kl.mb { padding: 13px 12px 74px 14px; justify-content: flex-start; }
-  .kl.mb > img { width: 88px; top: auto; bottom: -6px; right: -4px; margin: 0; }
-  .kl.mb h2 { hyphens: auto; }
+  .mgu .kl.mb { padding: 13px 12px 74px 14px; justify-content: flex-start; }
+  .mgu .kl.mb > img { width: 88px; top: auto; bottom: -6px; right: -4px; margin: 0; }
+  .mgu .kl.mb h2 { hyphens: auto; }
   .mgu .ko1 { justify-content: center; padding: 0 8px; text-align: center; }
 }
 .sheet .isi > label.lu { display: flex; margin-top: 8px; }
@@ -349,3 +349,13 @@ a.kra { display: grid; place-items: center; text-decoration: none; }
 .ntl { list-style: decimal; padding-left: 22px; line-height: 1.55; }
 .ntl li + li { margin-top: 8px; }
 @media (min-width: 600px) { .ft + .rw.ajn { margin-top: 12px; } }
+
+/* ---------- ujian ---------- */
+.pj3 { grid-template-columns: 1fr 1fr 1fr; }
+.ujl { display: grid; gap: 14px; }
+.ujl section { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: start; }
+.ujl section > div:last-child { display: grid; gap: 8px; }
+.ujl .hr1 { padding: 8px 0; }
+.ujl .m.s { margin: 2px 0 -2px 4px; font-weight: 600; }
+.ujh { display: grid; gap: 8px; margin-bottom: 14px; }
+@media (min-width: 900px) { .ujl { max-width: 640px; } }

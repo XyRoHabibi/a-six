@@ -1,9 +1,9 @@
 import { expect } from 'vitest'
 import type { Peran } from '../bersama/aturan.ts'
 import { api } from '../server/api.ts'
-import { db } from '../server/db.ts'
+import { db, migrasi } from '../server/db.ts'
 import { buatSandiAwal } from '../server/login.ts'
-import { anggota, pengguna } from '../server/tabel.ts'
+import { anggota, pengaturan, pengguna, ujian } from '../server/tabel.ts'
 
 /* semua data di sini karangan */
 export type Klien = ReturnType<typeof klien>
@@ -24,6 +24,12 @@ export function klien(asal: string | null = 'http://uji.test') {
     }
     return { status: r.status, cookie: r.headers.getSetCookie(), data: (await r.clone().json().catch(() => null)) as any, r }
   }
+}
+/** Tabel kosong di semester 2, tanpa jadwal UAS yang ikut dari migrasi. */
+export async function siapkan() {
+  await migrasi()
+  await db.update(pengaturan).set({ semester: 2 })
+  await db.delete(ujian)
 }
 export async function orang(nim: string, peran: Peran = 'anggota', avatar?: number) {
   await db.insert(pengguna).values({ id: nim, name: 'Uji ' + nim, email: nim + '@uji.test', username: nim })

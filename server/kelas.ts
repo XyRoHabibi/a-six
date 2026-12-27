@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import {
-  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianInfo, isianKuliah, isianMasa, isianSelesai, isianSemester, isianTugas, kodeSemester, MAKS_BERKAS, MATKUL, pengurus, punyaLab, type Matkul,
+  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianInfo, isianKuliah, isianMasa, isianSelesai, isianSemester, isianTugas, isianUjian, JENIS_UJIAN, kodeSemester, MAKS_BERKAS, MATKUL, pengurus, punyaLab, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, HARI, tulisHari, tulisJam, wita } from '../bersama/waktu.ts'
 import { bacaBerkas, hapusBerkas, kepalaBerkas, simpanBerkas, tautanKirim } from './berkas.ts'
@@ -12,7 +12,7 @@ import { db } from './db.ts'
 import { kabari } from './notifikasi.ts'
 import { bersihkanSisa, belumDipakai, pasangLampiran } from './lampiran.ts'
 import { semesterKini } from './semester.ts'
-import { anggota, berkas, catatan, dosen, info, kuliah, pengaturan, tugas, tugasSelesai } from './tabel.ts'
+import { anggota, berkas, catatan, dosen, info, kuliah, pengaturan, tugas, tugasSelesai, ujian } from './tabel.ts'
 
 const matkulDari = (k: string): Matkul => {
   if (!adaMatkul(k)) throw galat(404, 'Mata kuliahnya tidak ditemukan.')
@@ -46,12 +46,13 @@ export const kelas = new Hono<Env>()
   /* ---------- jadwal tetap ---------- */
   .get('/jadwal', async (c) => {
     const semester = await semesterKini()
-    const [k, d, [p]] = await Promise.all([
+    const [k, u, d, [p]] = await Promise.all([
       db.select().from(kuliah).where(inArray(kuliah.matkul, kodeSemester(semester))).orderBy(asc(kuliah.hari), asc(kuliah.mulai)),
+      db.select().from(ujian).where(inArray(ujian.matkul, kodeSemester(semester))).orderBy(asc(ujian.tanggal), asc(ujian.mulai)),
       db.select().from(dosen),
       db.select({ mulai: pengaturan.kuliahMulai, selesai: pengaturan.kuliahSelesai }).from(pengaturan),
     ])
-    return c.json({ semester, kuliah: k, masa: p?.mulai && p.selesai ? { mulai: p.mulai, selesai: p.selesai } : null, dosen: Object.fromEntries(d.map((x) => [x.matkul, x.nama])) as Partial<Record<Matkul, string>> })
+    return c.json({ semester, kuliah: k, ujian: u, masa: p?.mulai && p.selesai ? { mulai: p.mulai, selesai: p.selesai } : null, dosen: Object.fromEntries(d.map((x) => [x.matkul, x.nama])) as Partial<Record<Matkul, string>> })
   })
   .put('/jadwal/semester', wajibSuper, isian(isianSemester), async (c) => {
     const set = c.req.valid('json')
@@ -86,6 +87,23 @@ export const kelas = new Hono<Env>()
   })
   .delete('/jadwal/:id', wajibSuper, async (c) => {
     await db.delete(kuliah).where(eq(kuliah.id, c.req.param('id')))
+    return c.json({ ok: true })
+  })
+  .put('/ujian/:id', wajibSuper, isian(isianUjian), async (c) => {
+    const isi = c.req.valid('json')
+    const id = c.req.param('id')
+    const kode = kodeSemester(await semesterKini())
+    if (!kode.includes(isi.matkul)) throw galat(409, 'Mata kuliah ini bukan dari semester yang sedang dipakai. Muat ulang halamannya.')
+    const lain = await db.select().from(ujian).where(and(ne(ujian.id, id), inArray(ujian.matkul, kode)))
+    if (lain.some((u) => u.matkul === isi.matkul && u.jenis === isi.jenis)) throw galat(409, `${JENIS_UJIAN[isi.jenis]} ${MATKUL[isi.matkul].pendek} sudah ada di jadwal.`)
+    const bentrok = lain.find((u) => u.tanggal === isi.tanggal && u.mulai < isi.selesai && u.selesai > isi.mulai)
+    if (bentrok) throw galat(409, `Bentrok dengan ${JENIS_UJIAN[bentrok.jenis]} ${MATKUL[bentrok.matkul].pendek}, jam ${tulisJam(bentrok.mulai)}–${tulisJam(bentrok.selesai)}.`)
+    if (id === 'baru') await db.insert(ujian).values({ id: randomUUID(), ...isi })
+    else if (!(await db.update(ujian).set(isi).where(eq(ujian.id, id)).returning({ id: ujian.id })).length) throw galat(404, HILANG)
+    return c.json({ ok: true })
+  })
+  .delete('/ujian/:id', wajibSuper, async (c) => {
+    await db.delete(ujian).where(eq(ujian.id, c.req.param('id')))
     return c.json({ ok: true })
   })
 

@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { MATKUL, matkulAktif, punyaLab, type Matkul } from '../../bersama/aturan.ts'
-import { hariKe, tambahHari, tulisJam, wita } from '../../bersama/waktu.ts'
-import { qJadwal, type Info, type Jadwal, type Kuliah } from '../data.ts'
+import { JENIS_UJIAN, MATKUL, matkulAktif, punyaLab, type Matkul } from '../../bersama/aturan.ts'
+import { HARI, hariKe, namaBulan, selisihHari, tambahHari, tulisHari, tulisJam, wita } from '../../bersama/waktu.ts'
+import { qJadwal, type Info, type Jadwal, type Kuliah, type Ujian } from '../data.ts'
 
 export type Kini = ReturnType<typeof wita>
 /** Tanggal dan jam sekarang di WITA; berganti sendiri tiap menit. */
@@ -38,7 +38,7 @@ export function OpsiMatkul({ terpilih }: { terpilih: Matkul | 'umum' | '' }) {
   return [...aktif, ...lama].map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)
 }
 
-export const jam = (k: Kuliah) => `${tulisJam(k.mulai)}–${tulisJam(k.selesai)}`
+export const jam = (k: { mulai: number; selesai: number }) => `${tulisJam(k.mulai)}–${tulisJam(k.selesai)}`
 export const tempat = (k: Kuliah) => (k.online ? 'Online' : k.ruang)
 export const diHari = (j: Jadwal, tanggal: string) => j.kuliah.filter((k) => k.hari === hariKe(tanggal))
 /** Kuliah yang sedang berlangsung, atau yang paling dekat sesudahnya. */
@@ -52,6 +52,54 @@ export function berikutnya(j: Jadwal, kini: Kini): { k: Kuliah; tanggal: string;
 }
 /** Info yang ditampilkan besar di Beranda: yang paling atas, kecuali kuliahnya sudah lewat. */
 export const infoTeratas = (info: Info[], kini: Kini) => info.find((i) => !i.tanggal || i.tanggal >= kini.tanggal)
+/* ---------- ujian ---------- */
+export const usaiUjian = (u: Ujian, kini: Kini) => u.tanggal < kini.tanggal || (u.tanggal === kini.tanggal && u.selesai <= kini.menit)
+export const sisaUjian = (j: Jadwal, kini: Kini) => j.ujian.filter((u) => !usaiUjian(u, kini))
+export const namaUjian = (u: Ujian) => `${JENIS_UJIAN[u.jenis]} ${MATKUL[u.matkul].pendek}`
+/** "UAS", atau "ujian" kalau jenisnya campur. */
+export const sebutUjian = (U: Ujian[]) => (new Set(U.map((u) => u.jenis)).size === 1 ? JENIS_UJIAN[U[0]!.jenis] : 'ujian')
+/** Ujian menggantikan kuliah di Beranda mulai seminggu sebelumnya. */
+export function ujianDekat(j: Jadwal, kini: Kini) {
+  const u = sisaUjian(j, kini)[0]
+  return u && (selisihHari(kini.tanggal, u.tanggal) <= 7 || !j.kuliah.length) ? u : undefined
+}
+/** "Hari ini", "Besok", atau "9 hari lagi" */
+export const lagi = (tanggal: string, kini: Kini) => {
+  const n = selisihHari(kini.tanggal, tanggal)
+  return n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`
+}
+/** Kartu ringkas satu ujian, sama bentuknya dengan kartu di jadwal mingguan. */
+export function KartuUjian({ u, kini, info, tanda = '' }: { u: Ujian; kini: Kini; info: Info[]; tanda?: string }) {
+  const ke = useNavigate()
+  const usai = usaiUjian(u, kini)
+  const jalan = !usai && u.tanggal === kini.tanggal && u.mulai <= kini.menit
+  const lencana = jalan ? 'Sedang berlangsung' : !usai && infoUntuk(info, u.matkul, u.tanggal, kini).length ? 'Ada info' : ''
+  return (
+    <button className={`kl mb ${MATKUL[u.matkul].gaya} ${usai ? 'lw' : ''}`} onClick={() => ke({ to: '/matkul/$kode', params: { kode: u.matkul } })}>
+      <img src={`/aset/${MATKUL[u.matkul].gambar}.webp`} alt="" />
+      <h2>{tanda}{MATKUL[u.matkul].pendek}</h2>
+      <p>{jam(u)}<br />{usai ? 'Selesai' : u.ruang}</p>
+      {lencana && <span className="lb p">{lencana}</span>}
+    </button>
+  )
+}
+/** Semua ujian semester ini, dikelompokkan per hari. */
+export function DaftarUjian({ ujian, kini, info }: { ujian: Ujian[]; kini: Kini; info: Info[] }) {
+  return (
+    <div className="ujl">
+      {[...new Set(ujian.map((u) => u.tanggal))].map((t) => (
+        <section key={t} className={t === kini.tanggal ? 'kini' : ''} aria-label={tulisHari(t)}>
+          <div className="hr1">{HARI[hariKe(t)]!.slice(0, 3)}<b>{Number(t.slice(8))}</b>{namaBulan(t).slice(0, 3)}</div>
+          <div>
+            {t >= kini.tanggal && <p className="m s">{lagi(t, kini)}</p>}
+            {ujian.filter((u) => u.tanggal === t).map((u) => <KartuUjian key={u.id} u={u} kini={kini} info={info} />)}
+          </div>
+        </section>
+      ))}
+    </div>
+  )
+}
+
 export const infoUntuk = (info: Info[], matkul: Matkul, tanggal: string, kini: Kini) =>
   tanggal < kini.tanggal ? [] : info.filter((i) => i.matkul === matkul && i.tanggal === tanggal)
 

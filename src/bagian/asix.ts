@@ -1,11 +1,11 @@
 /* Asix AI versi awal: pertanyaannya dicocokkan dengan kata kunci, jawabannya diambil dari data yang sudah ada di aplikasi.
    Tidak ada yang dikirim ke luar. Kalau nanti memakai AI sungguhan, cukup `jawab` yang diganti. */
-import { jumlahSks, KODE_MATKUL, MATKUL, type Matkul } from '../../bersama/aturan.ts'
+import { JENIS_UJIAN, jumlahSks, KODE_MATKUL, MATKUL, type Matkul } from '../../bersama/aturan.ts'
 import { HARI, hariKe, namaBulan, sebutHari, selisihHari, tambahHari, tanggalAda, tulisHari, tulisJam, ultahBerikut, wita } from '../../bersama/waktu.ts'
 import type { Absen, Info, Jadwal, Kuliah, Materi, Modul, Pembagian, Saya, Teman, Tugas, Voting } from '../data.ts'
 import { hitungAbsen, tulisSisa } from './absen.ts'
 import { namaPenulis } from './info.tsx'
-import { diHari, infoUntuk, jam, matkulDi, tempat, type Kini } from './kuliah.tsx'
+import { diHari, infoUntuk, jam, matkulDi, namaUjian, sisaUjian, tempat, type Kini } from './kuliah.tsx'
 import { batasVideo, gabung, perluVideo } from './lab.tsx'
 import { batasVoting, sudahTutup } from './voting.ts'
 
@@ -49,6 +49,7 @@ const kataPenting = (q: string) => q.trim().split(' ').filter((w) => w.length > 
 
 const TOPIK: [string, RegExp][] = [
   ['ultah', /ulang tahun|hbd| lahir/],
+  ['ujian', / uas | uts |ujian/],
   ['makasih', /makasih|terima kasih|thanks| mksh /],
   ['dosen', /dosen/],
   ['sks', / sks /],
@@ -83,9 +84,34 @@ function setelah(d: DataKelas, k: Matkul | null, mulai = 0, boleh: (x: Kuliah) =
 const adaInfo = (d: DataKelas, k: Matkul, tanggal: string) => (infoUntuk(d.info, k, tanggal, d.kini).length ? ` Cek infonya juga, ada pemberitahuan untuk ${nama(k)}.` : '')
 const letak = (x: Kuliah) => (x.online ? ', online' : x.ruang ? ` di ${x.ruang}` : '')
 
+function ujian({ q, k, w, d }: Tanya): Jawaban {
+  const { kini } = d
+  const buka: [string, string][] = [['Jadwal ujian', '/jadwal']]
+  const jenis = / uas /.test(q) ? 'uas' : / uts /.test(q) ? 'uts' : null
+  const sebut = jenis ? JENIS_UJIAN[jenis] : 'ujian'
+  const semua = d.jadwal.ujian.filter((u) => (!k || u.matkul === k) && (!jenis || u.jenis === jenis))
+  if (!semua.length) return { teks: `Jadwal ${sebut}${k ? ` ${nama(k)}` : ''} belum ada.`, buka }
+  const akhir = tambahHari(kini.tanggal, 6 - hariKe(kini.tanggal))
+  const sisa = sisaUjian({ ...d.jadwal, ujian: semua }, kini)
+  const L = !w ? (sisa.length ? sisa : semua) : semua.filter((u) => ('tanggal' in w ? u.tanggal === w.tanggal : w.minggu ? u.tanggal > akhir && u.tanggal <= tambahHari(akhir, 7) : u.tanggal >= kini.tanggal && u.tanggal <= akhir))
+  const N = sisa[0]
+  const dekat = N ? `${namaUjian(N)} ${sebutHari(N.tanggal, kini.tanggal)} jam ${tulisJam(N.mulai)} di ${N.ruang}` : ''
+  const kapan = w ? besar('tanggal' in w ? sebutHari(w.tanggal, kini.tanggal) : w.minggu ? 'minggu depan' : 'minggu ini') : ''
+  return {
+    teks: !sisa.length && !w ? `Semua ${sebut} sudah selesai.`
+      : !L.length ? `${kapan} tidak ada ${sebut}. ${dekat && `Yang paling dekat ${dekat}.`}`.trim()
+      : k && L.length === 1 ? `${namaUjian(L[0]!)} ${sebutHari(L[0]!.tanggal, kini.tanggal)} jam ${jam(L[0]!)} di ${L[0]!.ruang}. Jangan lupa kartu ujiannya.`
+      : w ? `${kapan} ada ${L.length} ${sebut}. Jangan lupa kartu ujiannya.` : `Masih ada ${L.length} ${sebut}. Yang paling dekat ${dekat}. Jangan lupa kartu ujiannya.`,
+    daftar: k && L.length === 1 ? [] : L.map((u) => [`${tulisHari(u.tanggal)}, ${jam(u)}`, `${namaUjian(u)}, ${u.ruang}`]),
+    buka,
+  }
+}
+
 function jadwal({ q, k, w, d }: Tanya): Jawaban {
   const { kini } = d
   const buka: [string, string][] = [['Jadwal', '/jadwal']]
+  /* di hari ujian, atau selama jadwal kuliahnya kosong, yang dicari pasti ujiannya */
+  if (w && 'tanggal' in w ? d.jadwal.ujian.some((u) => u.tanggal === w.tanggal) : !d.jadwal.kuliah.length && sisaUjian(d.jadwal, kini).length) return ujian({ q, k, w, d })
   if (!d.jadwal.kuliah.length) return { teks: 'Jadwalnya belum diisi super admin.', buka }
   const maju = w && 'tanggal' in w ? selisihHari(kini.tanggal, w.tanggal) : 0
   const N = setelah(d, k, maju > 0 ? maju + 1 : 0)
@@ -279,7 +305,7 @@ function hari(t: Tanya): Jawaban {
 }
 
 const JAWAB: Record<string, (t: Tanya) => Jawaban> = {
-  jadwal, tugas, absen, info, materi, lab, kelompok, voting, ultah, dosen, hari,
+  jadwal, ujian, tugas, absen, info, materi, lab, kelompok, voting, ultah, dosen, hari,
   matkul(t) {
     const J = jadwal(t)
     const n = t.d.tugas.filter((x) => !x.selesai && x.matkul === t.k).length
@@ -304,9 +330,9 @@ const JAWAB: Record<string, (t: Tanya) => Jawaban> = {
   },
   sapa: ({ d }) => ({ teks: `Halo, ${d.saya.panggilan}. Mau tanya soal jadwal, tugas, atau yang lain di kelas?` }),
   makasih: () => ({ teks: 'Sama-sama.' }),
-  siapa: () => ({ teks: 'Aku Asix AI, asisten kelas A6. Aku mencari jawaban dari data di aplikasi ini: jadwal, dosen, tugas, lab, absen, info, materi, kelompok, voting, dan ulang tahun.' }),
+  siapa: () => ({ teks: 'Aku Asix AI, asisten kelas A6. Aku mencari jawaban dari data di aplikasi ini: jadwal, ujian, dosen, tugas, lab, absen, info, materi, kelompok, voting, dan ulang tahun.' }),
 }
-const BISA_LANJUT = new Set(['jadwal', 'tugas', 'absen', 'materi', 'lab', 'kelompok', 'dosen', 'sks'])
+const BISA_LANJUT = new Set(['jadwal', 'ujian', 'tugas', 'absen', 'materi', 'lab', 'kelompok', 'dosen', 'sks'])
 
 export function jawab(tanya: string, d: DataKelas, topikLalu?: string): Jawaban {
   const q = rapikan(tanya)

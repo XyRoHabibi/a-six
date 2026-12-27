@@ -1,12 +1,12 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { isianCatatan, MATKUL, pengurus, punyaLab, type Matkul as Kode } from '../../bersama/aturan.ts'
-import { HARI, hariKe, tambahHari } from '../../bersama/waktu.ts'
+import { isianCatatan, JENIS_UJIAN, MATKUL, pengurus, punyaLab, type Matkul as Kode } from '../../bersama/aturan.ts'
+import { HARI, hariKe, tambahHari, tulisHari } from '../../bersama/waktu.ts'
 import { Hapus, Ikon, Lembar, Salah, Sirkuit, Teks } from '../bagian/dasar.tsx'
 import { draf } from '../bagian/draf.ts'
 import { keteranganTulis, Lonceng, namaPenulis } from '../bagian/info.tsx'
-import { InfoKuliah, infoUntuk, jam, tempat, useKini } from '../bagian/kuliah.tsx'
+import { InfoKuliah, infoUntuk, jam, lagi, tempat, useKini, usaiUjian } from '../bagian/kuliah.tsx'
 import { hitungAbsen } from '../bagian/absen.ts'
 import { batasVideo, jumlahVideo } from '../bagian/lab.tsx'
 import { DaftarMateri, TulisMateri } from '../bagian/materi.tsx'
@@ -36,6 +36,7 @@ export function Matkul() {
   const m = MATKUL[kode]
   const urus = pengurus(saya.peran)
   const kuliah = jadwal.kuliah.filter((k) => k.matkul === kode)
+  const ujian = jadwal.ujian.filter((u) => u.matkul === kode)
   const catatan = semuaCatatan.filter((c) => c.matkul === kode)
   const { belum } = pilahTugas(tugas.filter((t) => t.matkul === kode), kini)
   const dibuka = catatan.find((c) => c.id === buka)
@@ -59,6 +60,12 @@ export function Matkul() {
           </div>
         )}
         <div className="sb"><h2>Jadwal</h2></div>
+        {ujian.map((u) => (
+          <div key={u.id}>
+            <div className="rw"><span><h3>{JENIS_UJIAN[u.jenis]}: {tulisHari(u.tanggal)}</h3><span className="m s">{jam(u)}, {u.ruang}{usaiUjian(u, kini) ? ', selesai' : `, ${lagi(u.tanggal, kini).toLowerCase()}`}</span></span></div>
+            <InfoKuliah info={infoUntuk(info, kode, u.tanggal, kini)} />
+          </div>
+        ))}
         {kuliah.map((k) => {
           const terdekat = tambahHari(kini.tanggal, (k.hari - hariKe(kini.tanggal) + 7) % 7)
           return (
@@ -68,7 +75,7 @@ export function Matkul() {
             </div>
           )
         })}
-        {!kuliah.length && <p className="rw m">Jadwalnya belum diisi.</p>}
+        {!kuliah.length && !ujian.length && <p className="rw m">Jadwalnya belum diisi.</p>}
 
         {(materi.length > 0 || urus) && (
           <>

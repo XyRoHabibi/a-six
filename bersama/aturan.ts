@@ -158,6 +158,18 @@ export const isianKuliah = z
   })
   .refine((k) => k.selesai > k.mulai, 'Jam selesainya harus setelah jam mulai.')
   .refine((k) => k.online || k.ruang, 'Isi ruangannya, atau pilih Selalu online.')
+export const JENIS_UJIAN = { uts: 'UTS', uas: 'UAS' } as const
+export type JenisUjian = keyof typeof JENIS_UJIAN
+export const isianUjian = z
+  .object({
+    matkul,
+    jenis: z.enum(['uts', 'uas']),
+    tanggal: tanggal('Pilih tanggal ujiannya.'),
+    mulai: menit('Isi jam mulainya.'),
+    selesai: menit('Isi jam selesainya.'),
+    ruang: z.string().trim().min(1, 'Isi ruangannya.').max(40, 'Nama ruangannya terlalu panjang.'),
+  })
+  .refine((u) => u.selesai > u.mulai, 'Jam selesainya harus setelah jam mulai.')
 export const isianSemester = z.object({ semester: z.number().int().min(1).max(8) })
 export const isianTugas = z.object({
   nama: z.string().trim().min(1, 'Isi nama tugasnya dulu.').max(60, 'Nama tugas paling banyak 60 huruf.'),

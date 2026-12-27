@@ -27,6 +27,7 @@ export type Pembagian = InferResponseType<typeof api.kelompok.$get>[number]
 export type Voting = InferResponseType<typeof api.voting.$get>[number]
 export type Jadwal = InferResponseType<typeof api.jadwal.$get>
 export type Kuliah = Jadwal['kuliah'][number]
+export type Ujian = Jadwal['ujian'][number]
 export type Info = InferResponseType<typeof api.info.$get>[number]
 export type Tugas = InferResponseType<typeof api.tugas.$get>[number]
 export type Catatan = InferResponseType<typeof api.catatan.$get>[number]

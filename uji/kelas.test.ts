@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { dariWita, hariKe, rentang, sebutHari, seninDari, tambahHari, tulisHari, wita } from '../bersama/waktu.ts'
 import { bacaBerkas } from '../server/berkas.ts'
-import { db, migrasi } from '../server/db.ts'
+import { db } from '../server/db.ts'
 import { berkas } from '../server/tabel.ts'
-import { klien, masukBaru, orang, type Klien } from './alat.ts'
+import { klien, masukBaru, orang, siapkan, type Klien } from './alat.ts'
 
 let sup: Klien, keti: Klien, adm: Klien, budi: Klien, citra: Klien
 beforeAll(async () => {
-  await migrasi()
+  await siapkan()
   await orang('superadmin', 'super_admin')
   await orang('20000001', 'keti')
   await orang('20000002', 'admin')
@@ -81,6 +81,33 @@ describe('jadwal tetap', () => {
     expect((await budi('GET', '/jadwal')).data.kuliah.map((k: { matkul: string }) => k.matkul)).toEqual(['statistika'])
     expect((await sup('PUT', '/jadwal/semester', { semester: 2 })).status).toBe(200)
     expect((await budi('GET', '/jadwal')).data.kuliah.map((k: { matkul: string }) => k.matkul)).toEqual(['basis'])
+  })
+})
+
+describe('ujian', () => {
+  const u = { matkul: 'basis', jenis: 'uas', tanggal: '2027-06-14', mulai: 480, selesai: 600, ruang: 'U3_04' }
+  it('diatur super admin, dilihat sekelas, dan ikut semesternya', async () => {
+    for (const k of [keti, adm, budi]) {
+      expect((await k('PUT', '/ujian/baru', u)).status).toBe(403)
+      expect((await k('DELETE', '/ujian/apa-saja')).status).toBe(403)
+    }
+    expect((await sup('PUT', '/ujian/baru', u)).status).toBe(200)
+    expect((await sup('PUT', '/ujian/baru', { ...u, tanggal: '2027-06-15' })).data.galat).toMatch(/UAS Basis Data sudah ada/)
+    expect((await sup('PUT', '/ujian/baru', { ...u, matkul: 'orkom', mulai: 540, selesai: 660 })).data.galat).toMatch(/Bentrok dengan UAS Basis Data, jam 08\.00–10\.00/)
+    expect((await sup('PUT', '/ujian/baru', { ...u, matkul: 'orkom', ruang: ' ' })).data.galat).toMatch(/ruangan/)
+    expect((await sup('PUT', '/ujian/baru', { ...u, matkul: 'orkom', selesai: 480 })).data.galat).toMatch(/setelah jam mulai/)
+    expect((await sup('PUT', '/ujian/baru', { ...u, matkul: 'logika' })).status).toBe(409)
+    expect((await sup('PUT', '/ujian/baru', { ...u, matkul: 'orkom', tanggal: '2027-06-10' })).status).toBe(200)
+    const L = (await budi('GET', '/jadwal')).data.ujian
+    expect(L.map((x: { matkul: string }) => x.matkul)).toEqual(['orkom', 'basis'])
+    expect((await sup('PUT', '/ujian/' + L[1].id, { ...u, ruang: 'U4_01' })).status).toBe(200)
+    expect((await sup('PUT', '/ujian/tidak-ada', { ...u, matkul: 'aljabar', tanggal: '2027-06-20' })).status).toBe(404)
+    expect((await budi('GET', '/jadwal')).data.ujian[1]).toMatchObject({ ruang: 'U4_01', tanggal: '2027-06-14' })
+    await sup('PUT', '/jadwal/semester', { semester: 1 })
+    expect((await budi('GET', '/jadwal')).data.ujian).toEqual([])
+    await sup('PUT', '/jadwal/semester', { semester: 2 })
+    for (const x of L) expect((await sup('DELETE', '/ujian/' + x.id)).status).toBe(200)
+    expect((await budi('GET', '/jadwal')).data.ujian).toEqual([])
   })
 })
 

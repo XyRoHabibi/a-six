@@ -24,13 +24,13 @@ const m = (semester: number, nomor: number, nama: string, sks: number, gambar: s
 const p = { pilihan: true }
 
 export const MATKUL = {
-  agama: m(1, 1, 'Agama', 2, 'i-materi'),
-  pancasila: m(1, 2, 'Pancasila', 2, 'asix-berdiri'),
-  indonesia: m(1, 3, 'Bahasa Indonesia', 2, 'i-info', { sebut: ' bindo ' }),
-  kalkulus: m(1, 4, 'Kalkulus', 3, 'aljabar'),
-  logika: m(1, 5, 'Logika Matematika', 3, 'diskrit', { sebut: 'logika' }),
-  pemrograman: m(1, 6, 'Pengenalan Pemrograman', 4, 'i-ai'),
-  algoritma: m(1, 7, 'Algoritma Pemrograman', 4, 'struktur', { sebut: ' alpro ' }),
+  agama: m(1, 1, 'Agama', 2, 'matkul/agama'),
+  pancasila: m(1, 2, 'Pancasila', 2, 'matkul/pancasila'),
+  indonesia: m(1, 3, 'Bahasa Indonesia', 2, 'matkul/indonesia', { sebut: ' bindo ' }),
+  kalkulus: m(1, 4, 'Kalkulus', 3, 'matkul/kalkulus'),
+  logika: m(1, 5, 'Logika Matematika', 3, 'matkul/logika', { sebut: 'logika' }),
+  pemrograman: m(1, 6, 'Pengenalan Pemrograman', 4, 'matkul/pemrograman'),
+  algoritma: m(1, 7, 'Algoritma Pemrograman', 4, 'matkul/algoritma', { sebut: ' alpro ' }),
 
   diskrit: m(2, 1, 'Matematika Diskrit', 2, 'diskrit', { sebut: 'diskrit|matdis' }),
   aljabar: m(2, 2, 'Aljabar Linier', 3, 'aljabar', { sebut: 'aljabar| alin |linier|linear' }),
@@ -91,7 +91,7 @@ export const KODE_MATKUL = Object.keys(MATKUL) as [Matkul, ...Matkul[]]
 export const adaMatkul = (v: string): v is Matkul => Object.hasOwn(MATKUL, v)
 export const SEMESTER = [1, 2, 3, 4, 5, 6, 7, 8] as const
 /** Semester kelas A6 saat aplikasi ini dibuat; dipakai sampai super admin menggantinya. */
-export const SEMESTER_AWAL = 2
+export const SEMESTER_AWAL = 1
 
 /** Yang 4 SKS ada labnya, kecuali Tugas Akhir. */
 export const punyaLab = (k: Matkul) => MATKUL[k].sks === 4 && k !== 'skripsi'

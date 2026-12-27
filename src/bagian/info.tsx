@@ -8,7 +8,7 @@ import { kueri, qInfo, qJadwal, type Info } from '../data.ts'
 import { api, minta } from '../klien.ts'
 import { Hapus, Ikon, Lembar, Sakelar, Salah } from './dasar.tsx'
 import { draf } from './draf.ts'
-import { diHari, useKini, type Kini } from './kuliah.tsx'
+import { diHari, namaUjian, useKini, type Kini } from './kuliah.tsx'
 import { pesan } from './pesan.ts'
 
 type Penulis = { nama: string; peran: Peran } | null
@@ -50,7 +50,8 @@ export function TulisInfo({ i, tutup }: { i?: Info; tutup: () => void }) {
   if (jadwal)
     for (let n = 0; n < 14; n++) {
       const t = tambahHari(kini.tanggal, n)
-      for (const k of diHari(jadwal, t)) pilihan.set(`${k.matkul}|${t}`, `${MATKUL[k.matkul].pendek}, ${n < 2 ? sebutHari(t, kini.tanggal) : tulisHari(t)}`)
+      for (const u of jadwal.ujian) if (u.tanggal === t) pilihan.set(`${u.matkul}|${t}`, `${namaUjian(u)}, ${n < 2 ? sebutHari(t, kini.tanggal) : tulisHari(t)}`)
+      for (const k of diHari(jadwal, t)) if (!pilihan.has(`${k.matkul}|${t}`)) pilihan.set(`${k.matkul}|${t}`, `${MATKUL[k.matkul].pendek}, ${n < 2 ? sebutHari(t, kini.tanggal) : tulisHari(t)}`)
     }
   const beres = async (kata: string) => {
     if (!i) draf.info = ''
@@ -81,7 +82,7 @@ export function TulisInfo({ i, tutup }: { i?: Info; tutup: () => void }) {
         <textarea id="isi-info" rows={5} maxLength={1000} placeholder="Misalnya: Basis Data besok pindah ke Lab 2" value={isi} onChange={(e) => { setIsi(e.target.value); if (!i) draf.info = e.target.value }} />
         {pilihan.size > 0 && (
           <>
-            <label htmlFor="untuk-info" className="la">Tentang kuliah</label>
+            <label htmlFor="untuk-info" className="la">Tentang kuliah atau ujian</label>
             <select id="untuk-info" value={untuk} onChange={(e) => setUntuk(e.target.value)}>
               <option value="">Bukan tentang satu kuliah</option>
               {[...pilihan].map(([v, n]) => <option key={v} value={v}>{n}</option>)}

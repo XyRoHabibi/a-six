@@ -2,13 +2,13 @@
 import { timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
 import { and, asc, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm'
-import { kodeSemester, MATKUL } from '../bersama/aturan.ts'
+import { JENIS_UJIAN, kodeSemester, MATKUL } from '../bersama/aturan.ts'
 import { dariWita, hariKe, tambahHari, tulisJam, ultahBerikut, wita } from '../bersama/waktu.ts'
 import { galat, type Env } from './dasar.ts'
 import { db } from './db.ts'
 import { kabari, type Kabar } from './notifikasi.ts'
 import { semesterKini } from './semester.ts'
-import { anggota, info, kuliah, modul, modulTanda, pengaturan, pengingatTerkirim, pengguna, tugas, tugasSelesai } from './tabel.ts'
+import { anggota, info, kuliah, modul, modulTanda, pengaturan, pengingatTerkirim, pengguna, tugas, tugasSelesai, ujian } from './tabel.ts'
 
 type Kapan = 'pagi' | 'malam'
 
@@ -38,12 +38,19 @@ const barisKumpul = ({ tugas, video }: Kumpul) => [
   ...tugas.map((t) => `${t.nama}, dikumpul jam ${jamDari(t.batas)}`),
   ...video.map((v) => `${v.jumlah} video ${MATKUL[v.matkul].pendek} modul ${v.nomor}, batas jam ${jamDari(v.batas!)}`),
 ]
-const hitung = (kuliah: number, k: Kumpul) =>
-  [kuliah && `${kuliah} kuliah`, k.tugas.length && `${k.tugas.length} tugas`, k.video.length && 'video studi kasus'].filter(Boolean).join(', ')
+/** Ujian semester ini di satu tanggal. */
+const ujianDi = async (tanggal: string) =>
+  db.select().from(ujian).where(and(eq(ujian.tanggal, tanggal), inArray(ujian.matkul, kodeSemester(await semesterKini())))).orderBy(asc(ujian.mulai))
+type Ujian = Awaited<ReturnType<typeof ujianDi>>
+const barisUjian = (U: Ujian) => U.map((u) => `${tulisJam(u.mulai)} ${JENIS_UJIAN[u.jenis]} ${MATKUL[u.matkul].pendek} di ${u.ruang}`)
+const KARTU = 'Jangan lupa bawa kartu ujian.'
+const hitung = (ujian: number, kuliah: number, k: Kumpul) =>
+  [ujian && `${ujian} ujian`, kuliah && `${kuliah} kuliah`, k.tugas.length && `${k.tugas.length} tugas`, k.video.length && 'video studi kasus'].filter(Boolean).join(', ')
 
 async function malam(kini: string) {
   const besok = tambahHari(kini, 1)
-  const [kumpul, [masa], semua, ada] = await Promise.all([
+  const [U, kumpul, [masa], semua, ada] = await Promise.all([
+    ujianDi(besok),
     perluKumpul(besok),
     db.select({ mulai: pengaturan.kuliahMulai, selesai: pengaturan.kuliahSelesai }).from(pengaturan),
     db.select().from(kuliah).where(and(eq(kuliah.hari, hariKe(besok)), inArray(kuliah.matkul, kodeSemester(await semesterKini())))).orderBy(asc(kuliah.mulai)),
@@ -54,28 +61,30 @@ async function malam(kini: string) {
   const barisKuliah = K.map((k) => `${tulisJam(k.mulai)} ${MATKUL[k.matkul].pendek}${k.online ? ', online' : k.ruang ? ` di ${k.ruang}` : ''}${ada.some((i) => i.matkul === k.matkul) ? ' (cek info)' : ''}`)
   return kabari('pengingat', (id): Kabar | null => {
     const k = kumpul(id)
-    const baris = [...barisKuliah, ...barisKumpul(k)]
-    return baris.length ? { judul: `Besok: ${hitung(K.length, k)}`, isi: baris.join('\n'), ke: k.tugas.length ? '/tugas' : k.video.length ? '/lab' : '/jadwal' } : null
+    const baris = [...barisUjian(U), ...(U.length ? [KARTU] : []), ...barisKuliah, ...barisKumpul(k)]
+    return baris.length ? { judul: `Besok: ${hitung(U.length, K.length, k)}`, isi: baris.join('\n'), ke: U.length ? '/jadwal' : k.tugas.length ? '/tugas' : k.video.length ? '/lab' : '/jadwal' } : null
   })
 }
 
 async function pagi(kini: string) {
-  const [kumpul, orang] = await Promise.all([
+  const [U, kumpul, orang] = await Promise.all([
+    ujianDi(kini),
     perluKumpul(kini),
     db.select({ id: anggota.id, nama: anggota.panggilan, lahir: anggota.tanggalLahir, nim: pengguna.username }).from(anggota).innerJoin(pengguna, eq(pengguna.id, anggota.id)).where(and(eq(anggota.aktif, true), isNotNull(anggota.tanggalLahir))),
   ])
+  const u = U.length ? await kabari('pengingat', (): Kabar => ({ judul: `Hari ini: ${U.length} ujian`, isi: [...barisUjian(U), KARTU].join('\n'), ke: '/jadwal' })) : 0
   const ultah = orang.filter((o) => /^\d+$/.test(o.nim ?? '') && ultahBerikut(o.lahir!.slice(5), kini) === kini)
   const a = await kabari('pengingat', (id): Kabar | null => {
     const k = kumpul(id)
     const baris = barisKumpul(k)
-    return baris.length ? { judul: `Terakhir hari ini: ${hitung(0, k)}`, isi: baris.join('\n'), ke: k.tugas.length ? '/tugas' : '/lab' } : null
+    return baris.length ? { judul: `Terakhir hari ini: ${hitung(0, 0, k)}`, isi: baris.join('\n'), ke: k.tugas.length ? '/tugas' : '/lab' } : null
   })
   const b = ultah.length ? await kabari('ultah', (id): Kabar | null => {
     const sendiri = ultah.find((o) => o.id === id)
     if (sendiri) return { judul: `Selamat ulang tahun, ${sendiri.nama}!`, isi: 'Semoga harimu menyenangkan. Dari teman-teman A-SIX.', ke: '/ultah' }
     return { judul: `${ultah.map((o) => o.nama).join(' dan ')} ulang tahun hari ini`, isi: 'Ketuk untuk kirim ucapan.', ke: '/ultah' }
   }) : 0
-  return a + b
+  return u + a + b
 }
 
 /** Mengirim satu putaran pengingat; dipanggil dua kali pun hanya terkirim sekali sehari. */

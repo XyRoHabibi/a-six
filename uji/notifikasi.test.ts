@@ -4,9 +4,9 @@ import { eq } from 'drizzle-orm'
 import { alamatPengirim } from '../bersama/aturan.ts'
 import { dariWita, hariKe, tambahHari, wita } from '../bersama/waktu.ts'
 import { api } from '../server/api.ts'
-import { db, migrasi } from '../server/db.ts'
+import { db } from '../server/db.ts'
 import { anggota, perangkat } from '../server/tabel.ts'
-import { klien, masukBaru, orang, type Klien } from './alat.ts'
+import { klien, masukBaru, orang, siapkan, type Klien } from './alat.ts'
 
 /* tidak ada yang benar-benar dikirim ke luar */
 const kiriman: { ke: string; judul: string; isi: string; buka: string }[] = []
@@ -32,7 +32,7 @@ let sup: Klien, keti: Klien, budi: Klien, citra: Klien
 const hariIni = wita().tanggal
 const besok = tambahHari(hariIni, 1)
 beforeAll(async () => {
-  await migrasi()
+  await siapkan()
   await orang('superadmin', 'super_admin')
   await orang('50000001', 'keti')
   await orang('50000002')
@@ -149,6 +149,22 @@ describe('pengingat', () => {
     kiriman.length = 0
     vi.useFakeTimers({ toFake: ['Date'], now: dariWita(besok, '19:05') })
     expect((await panggil('malam')).data).toEqual({ terkirim: 0 })
+    vi.useRealTimers()
+  })
+  it('ujian diingatkan malam sebelumnya dan pagi harinya', async () => {
+    const h = tambahHari(hariIni, 5)
+    await sup('PUT', '/ujian/baru', { matkul: 'orkom', jenis: 'uas', tanggal: h, mulai: 615, selesai: 735, ruang: 'U4_01' })
+    await sup('PUT', '/ujian/baru', { matkul: 'basis', jenis: 'uas', tanggal: h, mulai: 480, selesai: 600, ruang: 'U3_04' })
+    const isi = '08.00 UAS Basis Data di U3_04\n10.15 UAS Arsitektur Komputer di U4_01\nJangan lupa bawa kartu ujian.'
+    kiriman.length = 0
+    vi.useFakeTimers({ toFake: ['Date'], now: dariWita(tambahHari(hariIni, 4), '19:05') })
+    expect((await panggil('malam')).data).toEqual({ terkirim: 3 })
+    expect(kiriman[0]).toMatchObject({ judul: 'Besok: 2 ujian', isi, buka: '/jadwal' })
+    kiriman.length = 0
+    vi.setSystemTime(dariWita(h, '07:01'))
+    expect((await panggil('pagi')).data).toEqual({ terkirim: 3 })
+    expect(kiriman[0]).toMatchObject({ judul: 'Hari ini: 2 ujian', isi, buka: '/jadwal' })
+    kiriman.length = 0
     vi.useRealTimers()
   })
   it('pagi: ulang tahun, dengan ucapan berbeda untuk orangnya', async () => {

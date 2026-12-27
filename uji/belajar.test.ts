@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { tambahHari, wita } from '../bersama/waktu.ts'
 import { bacaBerkas } from '../server/berkas.ts'
-import { db, migrasi } from '../server/db.ts'
-import { klien, masukBaru, orang, type Klien } from './alat.ts'
+import { db } from '../server/db.ts'
+import { klien, masukBaru, orang, siapkan, type Klien } from './alat.ts'
 
 let sup: Klien, keti: Klien, budi: Klien, citra: Klien
 const id: Record<string, string> = {}
 beforeAll(async () => {
-  await migrasi()
+  await siapkan()
   await orang('superadmin', 'super_admin')
   await orang('30000001', 'keti')
   await orang('30000002')
