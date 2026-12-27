@@ -4,6 +4,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { username } from 'better-auth/plugins'
 import { and, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { MAKS_SANDI, MIN_SANDI } from '../bersama/aturan.ts'
+import { ALAMAT } from './dasar.ts'
 import { db } from './db.ts'
 import { akun, anggota, pengaturan, pengguna, percobaan, sesi, verifikasi } from './tabel.ts'
 
@@ -13,7 +14,7 @@ if (rahasia.length < 32) throw new Error('RAHASIA di .env harus diisi, minimal 3
 /* Halaman bawaan Better Auth sengaja tidak dibuka; semua lewat rute kita sendiri di api.ts. */
 export const auth = betterAuth({
   appName: 'A-SIX',
-  baseURL: process.env.ALAMAT,
+  baseURL: ALAMAT,
   secret: rahasia,
   database: drizzleAdapter(db, {
     provider: 'pg',

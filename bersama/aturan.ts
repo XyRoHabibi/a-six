@@ -35,6 +35,10 @@ export const MAKS_KELOMPOK = 9
 export const adaMatkul = (v: string): v is Matkul => (KODE_MATKUL as readonly string[]).includes(v)
 export const MAKS_LAMPIRAN = 5
 export const MAKS_BERKAS = 10 * 1024 * 1024
+export const isianBerkas = z.object({
+  nama: z.string().min(1).max(500),
+  ukuran: z.int().min(1, 'Filenya kosong.').max(MAKS_BERKAS, 'Filenya lebih dari 10 MB.'),
+})
 
 export const JUMLAH_AVATAR = 24
 export const FOKUS = ['Web', 'Mobile', 'UI/UX', 'Data', 'AI', 'Jaringan', 'Keamanan siber', 'Game', 'IoT', 'Multimedia']

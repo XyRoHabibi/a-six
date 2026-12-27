@@ -20,7 +20,9 @@ async function buka(): Promise<{ db: Db; migrasi: () => Promise<void>; tutup: ()
   const { Pool } = await import('pg')
   const { drizzle } = await import('drizzle-orm/node-postgres')
   const { migrate } = await import('drizzle-orm/node-postgres/migrator')
-  const klien = new Pool({ connectionString: url, max: 5 })
+  const klien = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10_000, idleTimeoutMillis: process.env.VERCEL ? 5_000 : 10_000 })
+  /* di Vercel server ditidurkan di antara permintaan; koneksinya ditutup dulu supaya tidak menggantung */
+  if (process.env.VERCEL) (await import('@vercel/functions')).attachDatabasePool(klien)
   /* koneksi menganggur yang diputus server tidak boleh mematikan aplikasi */
   klien.on('error', (e) => console.error('Koneksi database terputus:', e.message))
   const db = drizzle(klien, { schema: tabel })

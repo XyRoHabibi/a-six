@@ -2,13 +2,20 @@
 import { useState } from 'react'
 import type { ClientResponse } from 'hono/client'
 import { MAKS_BERKAS, MAKS_LAMPIRAN } from '../../bersama/aturan.ts'
-import { minta } from '../klien.ts'
+import { api, Galat, minta } from '../klien.ts'
 import { Ikon } from './dasar.tsx'
 
 export type Lampiran = { id: string; nama: string; ukuran: number }
 export const tulisUkuran = (b: number) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1).replace('.', ',')} MB`)
 
 async function unggah(f: File): Promise<Lampiran> {
+  const { kirimKe, ...lampiran } = await minta(api.berkas.izin.$post({ json: { nama: f.name, ukuran: f.size } }))
+  if (kirimKe) {
+    /* langsung ke tempat penyimpanan, tidak lewat server aplikasi */
+    const r = await fetch(kirimKe, { method: 'PUT', body: f }).catch(() => null)
+    if (!r?.ok) throw new Galat(r?.status ?? 0, `${f.name} gagal diunggah. Periksa internetmu, lalu coba lagi.`)
+    return lampiran
+  }
   const body = new FormData()
   body.set('berkas', f)
   return minta(fetch('/api/berkas', { method: 'POST', body }) as unknown as Promise<ClientResponse<Lampiran>>)

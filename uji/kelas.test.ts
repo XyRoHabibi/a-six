@@ -153,6 +153,8 @@ describe('tugas', () => {
   })
   it('lampiran mengikuti izin tugasnya dan ikut terhapus', async () => {
     const f = (await unggah(budi, 'catatan "a".pdf')).data
+    /* di komputer sendiri tidak ada tautan langsung, jadi filenya lewat server */
+    expect((await budi('POST', '/berkas/izin', { nama: 'a.pdf', ukuran: 5 })).data.kirimKe).toBeNull()
     expect((await citra('GET', '/berkas/' + f.id)).status).toBe(404)
     /* file orang lain tidak bisa dipasang ke tugas sendiri */
     expect((await citra('POST', '/tugas', { ...tugasBaru, pribadi: true, berkas: [f.id] })).data.galat).toMatch(/file yang hilang/)

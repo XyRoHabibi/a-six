@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm'
 import { sendNotification } from 'web-push'
 import { isianNotif, isianPerangkat, type JenisNotif } from '../bersama/aturan.ts'
-import { galat, isian, type Env } from './dasar.ts'
+import { ALAMAT, galat, isian, type Env } from './dasar.ts'
 import { db } from './db.ts'
 import { bolehCoba } from './login.ts'
 import { anggota, perangkat, sesi } from './tabel.ts'
@@ -12,7 +12,7 @@ export type Kabar = { judul: string; isi: string; /** halaman yang dibuka saat d
 const publicKey = process.env.VAPID_PUBLIK
 const privateKey = process.env.VAPID_RAHASIA
 /* layanan pengirim menolak alamat http, jadi di laptop dipakai alamat contoh */
-const subject = process.env.ALAMAT?.startsWith('https://') ? process.env.ALAMAT : 'https://example.com'
+const subject = ALAMAT?.startsWith('https://') ? ALAMAT : 'https://example.com'
 
 type Perangkat = { endpoint: string; p256dh: string; auth: string }
 async function kirim(p: Perangkat, { judul, isi, ke }: Kabar): Promise<boolean> {

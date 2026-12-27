@@ -3,10 +3,10 @@ import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import {
-  adaMatkul, isianCatatan, isianDibaca, isianDosen, isianInfo, isianKuliah, isianMasa, isianSelesai, isianTugas, MAKS_BERKAS, MATKUL, pengurus, type Matkul,
+  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianDosen, isianInfo, isianKuliah, isianMasa, isianSelesai, isianTugas, MAKS_BERKAS, MATKUL, pengurus, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, HARI, tulisHari, tulisJam, wita } from '../bersama/waktu.ts'
-import { bacaBerkas, hapusBerkas, kepalaBerkas, simpanBerkas } from './berkas.ts'
+import { bacaBerkas, hapusBerkas, kepalaBerkas, simpanBerkas, tautanKirim } from './berkas.ts'
 import { galat, HILANG, isian, wajibPengurus, wajibSuper, type Env, type Saya } from './dasar.ts'
 import { db } from './db.ts'
 import { kabari } from './notifikasi.ts'
@@ -22,6 +22,12 @@ const kapanKumpul = (d: Date) => {
   return `dikumpul ${tulisHari(b.tanggal)} jam ${tulisJam(b.menit)}`
 }
 const penulis = { nama: anggota.panggilan, peran: anggota.peran }
+const namaBersih = (n: string) => n.replace(/[\p{Cc}/\\]/gu, '').slice(-120) || 'lampiran'
+async function cekJatahBerkas(id: string) {
+  await bersihkanSisa()
+  const [n] = await db.select({ n: count() }).from(berkas).where(and(belumDipakai, eq(berkas.pengunggahId, id)))
+  if (n!.n >= 20) throw galat(429, 'Terlalu banyak file yang belum dipakai. Coba lagi besok.')
+}
 
 /* ---------- tugas ---------- */
 /** Tugas sekelas diurus semua pengurus; tugas pribadi hanya pemiliknya, termasuk super admin tidak bisa. */
@@ -211,17 +217,24 @@ export const kelas = new Hono<Env>()
   })
 
   /* ---------- lampiran ---------- */
+  /* kirimKe null: filenya dikirim ke /berkas di bawah */
+  .post('/berkas/izin', isian(isianBerkas), async (c) => {
+    const { nama, ukuran } = c.req.valid('json')
+    const b = { id: randomUUID(), nama: namaBersih(nama), ukuran }
+    await cekJatahBerkas(c.get('saya').id)
+    const kirimKe = await tautanKirim(b.id, ukuran)
+    if (kirimKe) await db.insert(berkas).values({ ...b, pengunggahId: c.get('saya').id })
+    return c.json({ ...b, kirimKe })
+  })
   .post('/berkas', async (c) => {
     const saya = c.get('saya')
     const f = (await c.req.parseBody().catch(() => ({}) as Record<string, unknown>)).berkas
     if (!(f instanceof File)) throw galat(400, 'Filenya tidak terbaca. Coba pilih lagi.')
     if (!f.size) throw galat(400, `${f.name} kosong.`)
     if (f.size > MAKS_BERKAS) throw galat(413, `${f.name} lebih dari 10 MB.`)
-    await bersihkanSisa()
-    const [n] = await db.select({ n: count() }).from(berkas).where(and(belumDipakai, eq(berkas.pengunggahId, saya.id)))
-    if (n!.n >= 20) throw galat(429, 'Terlalu banyak file yang belum dipakai. Coba lagi besok.')
+    await cekJatahBerkas(saya.id)
     const id = randomUUID()
-    const nama = f.name.replace(/[\p{Cc}/\\]/gu, '').slice(-120) || 'lampiran'
+    const nama = namaBersih(f.name)
     await simpanBerkas(id, new Uint8Array(await f.arrayBuffer()))
     await db.insert(berkas).values({ id, nama, ukuran: f.size, pengunggahId: saya.id })
     return c.json({ id, nama, ukuran: f.size })
@@ -240,5 +253,5 @@ export const kelas = new Hono<Env>()
       )
     const isi = b && (await bacaBerkas(b.id))
     if (!isi) throw galat(404, 'Lampirannya tidak ditemukan.')
-    return c.body(new Uint8Array(isi), 200, kepalaBerkas(b.nama))
+    return c.body(isi, 200, kepalaBerkas(b.nama))
   })

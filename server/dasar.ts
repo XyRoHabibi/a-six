@@ -7,6 +7,9 @@ import { pengurus, type Peran } from '../bersama/aturan.ts'
 
 export const galat = (status: 400 | 401 | 403 | 404 | 409 | 413 | 429, pesan: string) => new HTTPException(status, { message: pesan })
 
+/** Alamat aplikasinya; di Vercel dibaca sendiri kalau tidak diisi. */
+export const ALAMAT = process.env.ALAMAT || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined)
+
 export const HILANG = 'Datanya sudah tidak ada. Mungkin baru saja dihapus.'
 /** Nama batasan data unik yang dilanggar di Postgres, atau null. */
 export const kembar = (e: unknown): string | null => {
