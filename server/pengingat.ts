@@ -1,12 +1,13 @@
 /* Pengingat harian: jam 7 malam untuk besok, jam 7 pagi untuk ulang tahun dan yang dikumpul hari ini. */
 import { timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
-import { and, asc, eq, gte, isNotNull, lt, ne, sql } from 'drizzle-orm'
-import { MATKUL } from '../bersama/aturan.ts'
+import { and, asc, eq, gte, inArray, isNotNull, lt, ne, sql } from 'drizzle-orm'
+import { kodeSemester, MATKUL } from '../bersama/aturan.ts'
 import { dariWita, hariKe, tambahHari, tulisJam, ultahBerikut, wita } from '../bersama/waktu.ts'
 import { galat, type Env } from './dasar.ts'
 import { db } from './db.ts'
 import { kabari, type Kabar } from './notifikasi.ts'
+import { semesterKini } from './semester.ts'
 import { anggota, info, kuliah, modul, modulTanda, pengaturan, pengingatTerkirim, pengguna, tugas, tugasSelesai } from './tabel.ts'
 
 type Kapan = 'pagi' | 'malam'
@@ -45,7 +46,7 @@ async function malam(kini: string) {
   const [kumpul, [masa], semua, ada] = await Promise.all([
     perluKumpul(besok),
     db.select({ mulai: pengaturan.kuliahMulai, selesai: pengaturan.kuliahSelesai }).from(pengaturan),
-    db.select().from(kuliah).where(eq(kuliah.hari, hariKe(besok))).orderBy(asc(kuliah.mulai)),
+    db.select().from(kuliah).where(and(eq(kuliah.hari, hariKe(besok)), inArray(kuliah.matkul, kodeSemester(await semesterKini())))).orderBy(asc(kuliah.mulai)),
     db.select({ matkul: info.matkul }).from(info).where(and(eq(info.tanggal, besok), isNotNull(info.matkul))),
   ])
   /* di luar masa kuliah (libur semester) jadwal tetapnya tidak berlaku */

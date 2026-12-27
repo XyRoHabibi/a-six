@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import {
-  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianDosen, isianInfo, isianKuliah, isianMasa, isianSelesai, isianTugas, MAKS_BERKAS, MATKUL, pengurus, type Matkul,
+  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianInfo, isianKuliah, isianMasa, isianSelesai, isianSemester, isianTugas, kodeSemester, MAKS_BERKAS, MATKUL, pengurus, punyaLab, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, HARI, tulisHari, tulisJam, wita } from '../bersama/waktu.ts'
 import { bacaBerkas, hapusBerkas, kepalaBerkas, simpanBerkas, tautanKirim } from './berkas.ts'
@@ -11,6 +11,7 @@ import { galat, HILANG, isian, wajibPengurus, wajibSuper, type Env, type Saya } 
 import { db } from './db.ts'
 import { kabari } from './notifikasi.ts'
 import { bersihkanSisa, belumDipakai, pasangLampiran } from './lampiran.ts'
+import { semesterKini } from './semester.ts'
 import { anggota, berkas, catatan, dosen, info, kuliah, pengaturan, tugas, tugasSelesai } from './tabel.ts'
 
 const matkulDari = (k: string): Matkul => {
@@ -44,17 +45,17 @@ async function tugasBisaDiubah(id: string, saya: Saya) {
 export const kelas = new Hono<Env>()
   /* ---------- jadwal tetap ---------- */
   .get('/jadwal', async (c) => {
+    const semester = await semesterKini()
     const [k, d, [p]] = await Promise.all([
-      db.select().from(kuliah).orderBy(asc(kuliah.hari), asc(kuliah.mulai)),
+      db.select().from(kuliah).where(inArray(kuliah.matkul, kodeSemester(semester))).orderBy(asc(kuliah.hari), asc(kuliah.mulai)),
       db.select().from(dosen),
       db.select({ mulai: pengaturan.kuliahMulai, selesai: pengaturan.kuliahSelesai }).from(pengaturan),
     ])
-    return c.json({ kuliah: k, masa: p?.mulai && p.selesai ? { mulai: p.mulai, selesai: p.selesai } : null, dosen: Object.fromEntries(d.map((x) => [x.matkul, x.nama])) as Partial<Record<Matkul, string>> })
+    return c.json({ semester, kuliah: k, masa: p?.mulai && p.selesai ? { mulai: p.mulai, selesai: p.selesai } : null, dosen: Object.fromEntries(d.map((x) => [x.matkul, x.nama])) as Partial<Record<Matkul, string>> })
   })
-  .put('/jadwal/dosen/:matkul', wajibSuper, isian(isianDosen), async (c) => {
-    const matkul = matkulDari(c.req.param('matkul'))
-    const nama = c.req.valid('json').dosen
-    await db.insert(dosen).values({ matkul, nama }).onConflictDoUpdate({ target: dosen.matkul, set: { nama } })
+  .put('/jadwal/semester', wajibSuper, isian(isianSemester), async (c) => {
+    const set = c.req.valid('json')
+    await db.insert(pengaturan).values({ id: 1, ...set }).onConflictDoUpdate({ target: pengaturan.id, set })
     return c.json({ ok: true })
   })
   .put('/jadwal/masa', wajibSuper, isian(isianMasa), async (c) => {
@@ -64,17 +65,23 @@ export const kelas = new Hono<Env>()
     return c.json({ ok: true })
   })
   .put('/jadwal/:id', wajibSuper, isian(isianKuliah), async (c) => {
-    const isi = c.req.valid('json')
+    const { dosen: namaDosen, ...isi } = c.req.valid('json')
     const id = c.req.param('id')
     const baru = id === 'baru'
+    const kode = kodeSemester(await semesterKini())
+    if (!kode.includes(isi.matkul)) throw galat(409, 'Mata kuliah ini bukan dari semester yang sedang dipakai. Muat ulang halamannya.')
     const [bentrok] = await db
       .select()
       .from(kuliah)
-      .where(and(eq(kuliah.hari, isi.hari), lt(kuliah.mulai, isi.selesai), gt(kuliah.selesai, isi.mulai), ne(kuliah.id, id)))
+      .where(and(eq(kuliah.hari, isi.hari), lt(kuliah.mulai, isi.selesai), gt(kuliah.selesai, isi.mulai), ne(kuliah.id, id), inArray(kuliah.matkul, kode)))
     if (bentrok) throw galat(409, `Bentrok dengan ${MATKUL[bentrok.matkul].pendek}, ${HARI[bentrok.hari]} ${tulisJam(bentrok.mulai)}–${tulisJam(bentrok.selesai)}.`)
-    const nilai = { ...isi, ruang: isi.online ? '' : isi.ruang }
-    if (baru) await db.insert(kuliah).values({ id: randomUUID(), ...nilai })
-    else if (!(await db.update(kuliah).set(nilai).where(eq(kuliah.id, id)).returning({ id: kuliah.id })).length) throw galat(404, HILANG)
+    const nilai = { ...isi, ruang: isi.online ? '' : isi.ruang, praktikum: isi.praktikum && punyaLab(isi.matkul) }
+    await db.transaction(async (tx) => {
+      if (baru) await tx.insert(kuliah).values({ id: randomUUID(), ...nilai })
+      else if (!(await tx.update(kuliah).set(nilai).where(eq(kuliah.id, id)).returning({ id: kuliah.id })).length) throw galat(404, HILANG)
+      if (namaDosen) await tx.insert(dosen).values({ matkul: isi.matkul, nama: namaDosen }).onConflictDoUpdate({ target: dosen.matkul, set: { nama: namaDosen } })
+      else if (namaDosen === '') await tx.delete(dosen).where(eq(dosen.matkul, isi.matkul))
+    })
     return c.json({ ok: true })
   })
   .delete('/jadwal/:id', wajibSuper, async (c) => {

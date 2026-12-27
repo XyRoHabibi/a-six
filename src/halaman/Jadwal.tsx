@@ -60,8 +60,8 @@ export function Jadwal() {
                 {diHari(jadwal, t).map((k) => {
                   const usai = t === kini.tanggal && k.selesai <= kini.menit
                   return (
-                    <button key={k.id} className={`kl mb ${k.matkul} ${usai ? 'lw' : ''}`} onClick={() => buka(k.matkul)}>
-                      <img src={`/aset/${k.matkul}.webp`} alt="" />
+                    <button key={k.id} className={`kl mb ${MATKUL[k.matkul].gaya} ${usai ? 'lw' : ''}`} onClick={() => buka(k.matkul)}>
+                      <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
                       <h2>{MATKUL[k.matkul].pendek}</h2>
                       {jadwal.dosen[k.matkul] && <p className="ds">{jadwal.dosen[k.matkul]}</p>}
                       <p>{jam(k)}, <span>{usai ? 'selesai' : tempat(k)}</span></p>
@@ -90,9 +90,9 @@ export function Jadwal() {
             return (
               <article key={k.id}>
                 {iniHari && lagi > 0 && (!i || daftar[i - 1]!.mulai <= kini.menit) && <p className="sk0">Sekarang {tulisJam(kini.menit)}<i /></p>}
-                <button className={`kl ${k.matkul} ${usai ? 'lw' : ''}`} onClick={() => buka(k.matkul)}>
-                  <Sirkuit n={k.matkul} />
-                  <img src={`/aset/${k.matkul}.webp`} alt="" />
+                <button className={`kl ${MATKUL[k.matkul].gaya} ${usai ? 'lw' : ''}`} onClick={() => buka(k.matkul)}>
+                  <Sirkuit n={MATKUL[k.matkul].gaya} />
+                  <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
                   <span className="j">{jam(k)}</span>
                   <h2>{MATKUL[k.matkul].pendek}</h2>
                   {jadwal.dosen[k.matkul] && <p className="ds">{jadwal.dosen[k.matkul]}</p>}

@@ -1,6 +1,9 @@
 /* Aturan yang dipakai server dan tampilan, supaya keduanya tidak pernah berbeda. */
 import { z } from 'zod'
+import { KODE_MATKUL } from './kurikulum.ts'
 import { bacaJam, tanggalAda } from './waktu.ts'
+
+export * from './kurikulum.ts'
 
 export const PERAN = ['super_admin', 'keti', 'admin', 'anggota'] as const
 export type Peran = (typeof PERAN)[number]
@@ -13,18 +16,6 @@ export const NAMA_PERAN: Record<Peran, string> = {
 /** Pengurus boleh menulis tugas, info, dan materi untuk sekelas. */
 export const pengurus = (p: Peran) => p !== 'anggota'
 
-/* semester 2; nama dosennya diisi super admin */
-export const KODE_MATKUL = ['diskrit', 'aljabar', 'basis', 'struktur', 'orkom'] as const
-export type Matkul = (typeof KODE_MATKUL)[number]
-export const MATKUL: Record<Matkul, { nama: string; pendek: string; sks: number }> = {
-  diskrit: { nama: 'Matematika Diskrit', pendek: 'Matematika Diskrit', sks: 2 },
-  aljabar: { nama: 'Aljabar Linier', pendek: 'Aljabar Linier', sks: 3 },
-  basis: { nama: 'Basis Data', pendek: 'Basis Data', sks: 4 },
-  struktur: { nama: 'Struktur Data', pendek: 'Struktur Data', sks: 3 },
-  orkom: { nama: 'Organisasi dan Arsitektur Komputer', pendek: 'Arsitektur Komputer', sks: 2 },
-}
-/** mata kuliah yang punya lab */
-export const LAB: readonly Matkul[] = ['basis']
 /** Tanda tiap studi kasus; nomornya yang disimpan. */
 export const STATUS_LAB = ['Belum ditandai', 'Selesai di lab', 'Perlu video', 'Video terkirim'] as const
 export const STATUS_LAB_PENDEK = ['Belum', 'Selesai', 'Video', 'Terkirim'] as const
@@ -32,7 +23,6 @@ export const ALASAN = ['sakit', 'izin', 'alpa'] as const
 export type Alasan = (typeof ALASAN)[number]
 export const NAMA_ALASAN: Record<Alasan, string> = { sakit: 'Sakit', izin: 'Izin', alpa: 'Tanpa kabar' }
 export const MAKS_KELOMPOK = 9
-export const adaMatkul = (v: string): v is Matkul => (KODE_MATKUL as readonly string[]).includes(v)
 export const MAKS_LAMPIRAN = 5
 export const MAKS_BERKAS = 10 * 1024 * 1024
 export const isianBerkas = z.object({
@@ -163,10 +153,12 @@ export const isianKuliah = z
     ruang: z.string().trim().max(30, 'Nama ruangannya terlalu panjang.'),
     online: z.boolean(),
     praktikum: z.boolean(),
+    /** kosong = dihapus, tidak dikirim = tidak diubah */
+    dosen: z.string().trim().max(80, 'Nama dosennya terlalu panjang.').optional(),
   })
   .refine((k) => k.selesai > k.mulai, 'Jam selesainya harus setelah jam mulai.')
   .refine((k) => k.online || k.ruang, 'Isi ruangannya, atau pilih Selalu online.')
-export const isianDosen = z.object({ dosen: z.string().trim().min(1, 'Isi nama dosennya.').max(80, 'Nama dosennya terlalu panjang.') })
+export const isianSemester = z.object({ semester: z.number().int().min(1).max(8) })
 export const isianTugas = z.object({
   nama: z.string().trim().min(1, 'Isi nama tugasnya dulu.').max(60, 'Nama tugas paling banyak 60 huruf.'),
   matkul: z.enum(KODE_MATKUL).nullable(),
@@ -191,7 +183,7 @@ export const isianDibaca = z.object({ sampai: z.iso.datetime() })
 
 /* ---------- lab, absen, materi, kelompok ---------- */
 export const isianModul = z.object({
-  matkul: matkul.refine((k) => LAB.includes(k), 'Mata kuliah ini tidak punya lab.'),
+  matkul,
   nomor: z.number('Isi nomor modulnya, 1 sampai 30.').int('Isi nomor modulnya, 1 sampai 30.').min(1, 'Isi nomor modulnya, 1 sampai 30.').max(30, 'Isi nomor modulnya, 1 sampai 30.'),
   judul: z.string().trim().min(1, 'Isi judul modulnya.').max(40, 'Judulnya paling banyak 40 huruf.'),
   jumlah: z.number().int().min(1).max(15),

@@ -48,7 +48,7 @@ export function Panel() {
         <section className="pnl-isi">
           <div className="sb"><h2>Isi aplikasi</h2></div>
           {([
-            ['/jadwal-tetap', 'Jadwal tetap', jadwal.kuliah.length ? `${jadwal.kuliah.length} kuliah seminggu` : 'Belum diisi'],
+            ['/jadwal-tetap', 'Jadwal tetap', `Semester ${jadwal.semester}, ${jadwal.kuliah.length ? `${jadwal.kuliah.length} kuliah seminggu` : 'belum diisi'}`],
             ['/info', 'Info kelas', info.length ? `${info.length} info` : 'Belum ada info'],
             ['/tugas', 'Tugas kelas', tugasKelas ? `${tugasKelas} belum lewat batasnya` : 'Tidak ada yang berjalan'],
             ['/lab', 'Modul lab', lab.length ? `${lab.length} modul` : 'Belum ada modul'],

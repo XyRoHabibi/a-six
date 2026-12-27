@@ -15,7 +15,7 @@ const d = {
   kini: { tanggal: '2027-04-06', menit: 550 },
   saya: orang('1', 'Budi'),
   anggota: [orang('1', 'Budi'), orang('2', 'Citra', 'keti', '04-09'), orang('3', 'Dewi', 'admin')],
-  jadwal: { kuliah: [kuliah('diskrit', 0, 480, 'Ruang 201'), kuliah('basis', 1, 600, 'Lab 1', true), kuliah('aljabar', 2, 480, 'Ruang 202')], dosen: { basis: 'Hendra Contoh' } },
+  jadwal: { semester: 2, kuliah: [kuliah('diskrit', 0, 480, 'Ruang 201'), kuliah('basis', 1, 600, 'Lab 1', true), kuliah('aljabar', 2, 480, 'Ruang 202')], dosen: { basis: 'Hendra Contoh' } },
   info: [{ id: 'i', isi: 'Aljabar pindah ke Ruang 305.', matkul: 'aljabar', tanggal: '2027-04-07', penting: false, baru: true, dibuat: iso('2027-04-06', '08:00'), penulis: { nama: 'Citra', peran: 'keti' } }],
   tugas: [
     { id: 'a', nama: 'Laporan lama', matkul: 'basis', batas: iso('2027-04-05', '23:59'), selesai: false, pribadi: false, berkas: [] },

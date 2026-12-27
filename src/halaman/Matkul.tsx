@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { isianCatatan, LAB, MATKUL, pengurus, type Matkul as Kode } from '../../bersama/aturan.ts'
+import { isianCatatan, MATKUL, pengurus, punyaLab, type Matkul as Kode } from '../../bersama/aturan.ts'
 import { HARI, hariKe, tambahHari } from '../../bersama/waktu.ts'
 import { Hapus, Ikon, Lembar, Salah, Sirkuit, Teks } from '../bagian/dasar.tsx'
 import { draf } from '../bagian/draf.ts'
@@ -42,20 +42,20 @@ export function Matkul() {
   const kembali = () => (router.history.canGoBack() ? router.history.back() : void router.navigate({ to: '/jadwal', replace: true }))
   return (
     <>
-      <div className={`ad dt ${kode}`}>
+      <div className={`ad dt ${m.gaya}`}>
         <div className="at"><button className="bul" onClick={kembali} aria-label="Kembali"><Ikon n="kembali" /></button><Lonceng /></div>
-        <Sirkuit n={kode} />
-        <img src={`/aset/${kode}.webp`} alt="" />
+        <Sirkuit n={m.gaya} />
+        <img src={`/aset/${m.gambar}.webp`} alt="" />
       </div>
-      <div className={`lm ${kode}`}>
+      <div className={`lm ${m.gaya}`}>
         <h1>{m.nama}</h1>
         {jadwal.dosen[kode] && <p className="lm-d">{jadwal.dosen[kode]}</p>}
-        <p className="m">Semester 2, {m.sks} SKS</p>
+        <p className="m">Semester {m.semester}, {m.sks} SKS</p>
         {saya.nim && (
-          <div className={LAB.includes(kode) ? 'b3' : 'b3 b2k'}>
+          <div className={punyaLab(kode) ? 'b3' : 'b3 b2k'}>
             <button style={{ '--c': 'var(--hi)' } as CSSProperties} onClick={() => ke({ to: '/absen' })}><b className="n">{sisa === null ? pakai : Math.max(0, sisa)}</b><span>{sisa === null ? 'kali tidak hadir' : 'sisa jatah absen'}</span></button>
             <button style={{ '--c': 'var(--ku)' } as CSSProperties} onClick={() => ke({ to: '/tugas' })}><b className="n">{belum.length}</b><span>tugas belum</span></button>
-            {LAB.includes(kode) && <button style={{ '--c': 'var(--pi)' } as CSSProperties} onClick={() => ke({ to: '/lab' })}><b className="n">{jumlahVideo(modul)}</b><span>perlu video</span></button>}
+            {punyaLab(kode) && <button style={{ '--c': 'var(--pi)' } as CSSProperties} onClick={() => ke({ to: '/lab' })}><b className="n">{jumlahVideo(modul)}</b><span>perlu video</span></button>}
           </div>
         )}
         <div className="sb"><h2>Jadwal</h2></div>

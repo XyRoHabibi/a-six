@@ -1,9 +1,10 @@
 /* Jadwal: menghitung kuliah hari ini dan berikutnya, dan menampilkan info yang menempel ke satu kuliah. */
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import type { Matkul } from '../../bersama/aturan.ts'
+import { useSuspenseQuery } from '@tanstack/react-query'
+import { MATKUL, matkulAktif, punyaLab, type Matkul } from '../../bersama/aturan.ts'
 import { hariKe, tambahHari, tulisJam, wita } from '../../bersama/waktu.ts'
-import type { Info, Jadwal, Kuliah } from '../data.ts'
+import { qJadwal, type Info, type Jadwal, type Kuliah } from '../data.ts'
 
 export type Kini = ReturnType<typeof wita>
 /** Tanggal dan jam sekarang di WITA; berganti sendiri tiap menit. */
@@ -22,6 +23,19 @@ export function useKini(): Kini {
     }
   }, [])
   return kini
+}
+
+/** Mata kuliah semester ini, dan yang mana saja yang punya lab. */
+export const matkulDi = (j: Jadwal) => {
+  const aktif = matkulAktif(j.semester, j.kuliah)
+  return { semester: j.semester, aktif, lab: aktif.filter(punyaLab) }
+}
+export const useMatkul = () => matkulDi(useSuspenseQuery(qJadwal).data)
+/** Isi pilihan mata kuliah di formulir; yang sudah terpilih tetap ada walaupun dari semester lalu. */
+export function OpsiMatkul({ terpilih }: { terpilih: Matkul | 'umum' | '' }) {
+  const { aktif } = useMatkul()
+  const lama = terpilih && terpilih !== 'umum' && !aktif.includes(terpilih) ? [terpilih] : []
+  return [...aktif, ...lama].map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)
 }
 
 export const jam = (k: Kuliah) => `${tulisJam(k.mulai)}–${tulisJam(k.selesai)}`

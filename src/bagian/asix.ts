@@ -1,11 +1,11 @@
 /* Asix AI versi awal: pertanyaannya dicocokkan dengan kata kunci, jawabannya diambil dari data yang sudah ada di aplikasi.
    Tidak ada yang dikirim ke luar. Kalau nanti memakai AI sungguhan, cukup `jawab` yang diganti. */
-import { KODE_MATKUL, LAB, MATKUL, type Matkul } from '../../bersama/aturan.ts'
+import { jumlahSks, KODE_MATKUL, MATKUL, type Matkul } from '../../bersama/aturan.ts'
 import { HARI, hariKe, namaBulan, sebutHari, selisihHari, tambahHari, tanggalAda, tulisHari, tulisJam, ultahBerikut, wita } from '../../bersama/waktu.ts'
 import type { Absen, Info, Jadwal, Kuliah, Materi, Modul, Pembagian, Saya, Teman, Tugas, Voting } from '../data.ts'
 import { hitungAbsen, tulisSisa } from './absen.ts'
 import { namaPenulis } from './info.tsx'
-import { diHari, infoUntuk, jam, tempat, type Kini } from './kuliah.tsx'
+import { diHari, infoUntuk, jam, matkulDi, tempat, type Kini } from './kuliah.tsx'
 import { batasVideo, gabung, perluVideo } from './lab.tsx'
 import { batasVoting, sudahTutup } from './voting.ts'
 
@@ -19,7 +19,9 @@ const besar = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const SINGKATAN: Record<string, string> = { bsk: 'besok', bsok: 'besok', skrg: 'sekarang', skrng: 'sekarang', jm: 'jam', brp: 'berapa', brpa: 'berapa', tgs: 'tugas', kpn: 'kapan', hr: 'hari', ahad: 'minggu', sy: 'saya', klmpk: 'kelompok', klp: 'kelompok', ultah: 'ulang tahun' }
 const rapikan = (q: string) =>
   ` ${q.toLowerCase().replace(/jum'at/g, 'jumat').replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).map((w) => SINGKATAN[w] ?? w).join(' ')} `
-const SEBUTAN: Record<Matkul, RegExp> = { struktur: /struktur|strukdat|strukda /, basis: /basis data|basdat|database/, aljabar: /aljabar| alin |linier|linear/, diskrit: /diskrit|matdis/, orkom: /orkom|arkom|organisasi|arsitektur/ }
+const SEBUTAN = Object.fromEntries(KODE_MATKUL.map((k) => [k, new RegExp(MATKUL[k].sebut)])) as Record<Matkul, RegExp>
+/** Mata kuliah semester ini didahulukan; yang lain tetap dikenali, misalnya untuk mencari materi lama. */
+const cariMatkul = (q: string, d: DataKelas) => [...matkulDi(d.jadwal).aktif, ...KODE_MATKUL].find((k) => SEBUTAN[k].test(q)) ?? null
 
 type Waktu = { tanggal: string } | { minggu: 0 | 1 }
 function cariWaktu(q: string, kini: Kini): Waktu | null {
@@ -154,7 +156,7 @@ function absen({ k, d }: Tanya): Jawaban {
       buka,
     }
   }
-  const L = KODE_MATKUL.map((k) => ({ k, ...hitungAbsen(d.absen, k) })).sort((a, b) => (a.sisa ?? 99) - (b.sisa ?? 99))
+  const L = matkulDi(d.jadwal).aktif.map((k) => ({ k, ...hitungAbsen(d.absen, k) })).sort((a, b) => (a.sisa ?? 99) - (b.sisa ?? 99))
   return {
     teks: L.some((x) => x.sisa !== null) ? 'Ini sisa jatah tidak hadirmu, mulai dari yang paling sedikit.' : 'Jatahnya belum diisi, jadi baru ini yang tercatat.',
     daftar: L.map((x) => [nama(x.k), x.sisa === null ? `Tidak hadir ${x.pakai} kali, jatah belum diisi` : tulisSisa(x.sisa)]),
@@ -188,7 +190,9 @@ function materi({ q, k, d }: Tanya): Jawaban {
 
 function lab({ q, k, d }: Tanya): Jawaban {
   const buka: [string, string][] = [['Lab', '/lab']]
-  if (k && !LAB.includes(k)) return { teks: `${nama(k)} tidak punya lab. Yang ada labnya ${gabung(LAB.map(nama))}.`, buka }
+  const L = matkulDi(d.jadwal).lab
+  if (!L.length) return { teks: 'Semester ini tidak ada mata kuliah yang punya lab.', buka }
+  if (k && !L.includes(k)) return { teks: `${nama(k)} tidak punya lab. Yang ada labnya ${gabung(L.map(nama))}.`, buka }
   const M = d.lab.filter((m) => (!k || m.matkul === k) && perluVideo(m).length)
   const n = M.reduce((a, m) => a + perluVideo(m).length, 0)
   const N = setelah(d, k, 0, (x) => x.praktikum)
@@ -256,8 +260,9 @@ function ultah({ q, d }: Tanya): Jawaban {
 
 function dosen({ k, d }: Tanya): Jawaban {
   if (k) return { teks: d.jadwal.dosen[k] ? `Dosen ${nama(k)} adalah ${d.jadwal.dosen[k]}.` : `Nama dosen ${nama(k)} belum diisi.`, buka: [[nama(k), `/matkul/${k}`]] }
-  const L = KODE_MATKUL.filter((k) => d.jadwal.dosen[k])
-  return { teks: L.length ? 'Ini dosen semester 2.' : 'Nama dosennya belum diisi.', daftar: L.map((k) => [d.jadwal.dosen[k]!, nama(k)]), buka: [['Jadwal', '/jadwal']] }
+  const { semester, aktif } = matkulDi(d.jadwal)
+  const L = aktif.filter((k) => d.jadwal.dosen[k])
+  return { teks: L.length ? `Ini dosen semester ${semester}.` : 'Nama dosennya belum diisi.', daftar: L.map((k) => [d.jadwal.dosen[k]!, nama(k)]), buka: [['Jadwal', '/jadwal']] }
 }
 
 function hari(t: Tanya): Jawaban {
@@ -283,7 +288,11 @@ const JAWAB: Record<string, (t: Tanya) => Jawaban> = {
   },
   jam: ({ d }) => ({ teks: `Sekarang ${tulisHari(d.kini.tanggal)}, jam ${tulisJam(d.kini.menit)} WITA.` }),
   galeri: () => ({ teks: 'Galerinya belum dibuka. Coming soon.' }),
-  sks: ({ k }) => (k ? { teks: `${nama(k)} ${MATKUL[k].sks} SKS.` } : { teks: `Totalnya ${KODE_MATKUL.reduce((a, k) => a + MATKUL[k].sks, 0)} SKS di semester 2.`, daftar: KODE_MATKUL.map((k) => [nama(k), `${MATKUL[k].sks} SKS`]) }),
+  sks({ k, d }) {
+    if (k) return { teks: `${nama(k)} ${MATKUL[k].sks} SKS.` }
+    const { semester, aktif } = matkulDi(d.jadwal)
+    return { teks: `Totalnya ${jumlahSks(aktif)} SKS di semester ${semester}.`, daftar: aktif.map((k) => [nama(k), `${MATKUL[k].sks} SKS`]) }
+  },
   pengurus({ d }) {
     const siapa = (p: Teman['peran']) => d.anggota.filter((a) => a.nim && a.peran === p).map((a) => a.panggilan)
     const [keti, admin] = [siapa('keti'), siapa('admin')]
@@ -301,7 +310,7 @@ const BISA_LANJUT = new Set(['jadwal', 'tugas', 'absen', 'materi', 'lab', 'kelom
 
 export function jawab(tanya: string, d: DataKelas, topikLalu?: string): Jawaban {
   const q = rapikan(tanya)
-  const k = KODE_MATKUL.find((x) => SEBUTAN[x].test(q)) ?? null
+  const k = cariMatkul(q, d)
   const w = cariWaktu(q, d.kini)
   const kata = q.trim().split(' ').length
   const pelajaran = / (jelaskan|jelasin|pengertian|definisi|rumus|kerjakan|kerjain|buatkan|bikinin|bikinkan) | apa itu /.test(q)

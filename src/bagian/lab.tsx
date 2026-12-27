@@ -25,8 +25,8 @@ export function VideoPerlu({ judul }: { judul: string }) {
     <>
       <div className="sb"><h2>{judul}</h2><button onClick={() => ke({ to: '/lab' })}>Buka lab</button></div>
       {L.map((m) => (
-        <article key={m.id} className={`tg ${m.matkul}`}>
-          <span className={`ad th ${m.matkul}`}><img src={`/aset/${m.matkul}.webp`} alt="" /></span>
+        <article key={m.id} className={`tg ${MATKUL[m.matkul].gaya}`}>
+          <span className={`ad th ${MATKUL[m.matkul].gaya}`}><img src={`/aset/${MATKUL[m.matkul].gambar}.webp`} alt="" /></span>
           <div>
             <button className="ed" onClick={() => ke({ to: '/lab' })}>
               <h3>Studi kasus {gabung(perluVideo(m))}</h3>

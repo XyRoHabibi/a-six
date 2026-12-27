@@ -1,10 +1,10 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { ALASAN, isianAbsen, isianAturanAbsen, KODE_MATKUL, MATKUL, NAMA_ALASAN, pengurus, type Alasan, type Matkul } from '../../bersama/aturan.ts'
+import { ALASAN, isianAbsen, isianAturanAbsen, MATKUL, NAMA_ALASAN, pengurus, type Alasan, type Matkul } from '../../bersama/aturan.ts'
 import { HARI, hariKe, tambahHari, tulisHari } from '../../bersama/waktu.ts'
 import { aturanUntuk, hitungAbsen, tulisAturan, tulisSisa } from '../bagian/absen.ts'
 import { Hapus, Hitung, Ikon, Kepala, Lembar, Salah } from '../bagian/dasar.tsx'
-import { useKini } from '../bagian/kuliah.tsx'
+import { OpsiMatkul, useKini, useMatkul } from '../bagian/kuliah.tsx'
 import { gabung } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qAbsen, qJadwal, qSaya, type Absen as Data } from '../data.ts'
@@ -19,7 +19,8 @@ export function Absen() {
   const { data } = useSuspenseQuery(qAbsen)
   const [buka, setBuka] = useState<Buka | null>(null)
   const tutup = () => setBuka(null)
-  const semua = KODE_MATKUL.map((k) => ({ k, ...hitungAbsen(data, k) })).sort((a, b) => (a.sisa ?? 99) - (b.sisa ?? 99))
+  const { aktif } = useMatkul()
+  const semua = aktif.map((k) => ({ k, ...hitungAbsen(data, k) })).sort((a, b) => (a.sisa ?? 99) - (b.sisa ?? 99))
   const jaga = semua.filter((x) => x.sisa !== null && x.sisa <= 1)
   const diatur = semua.filter((x) => x.aturan).length
   const satu = jaga.length === 1 ? jaga[0]! : null
@@ -127,7 +128,7 @@ function Catat({ awal, k, data, tutup }: { awal?: Catatan; k: Matkul | ''; data:
         <label htmlFor="ak">Mata kuliah</label>
         <select id="ak" value={s.matkul} onChange={(e) => { const m = e.target.value as Matkul | ''; ganti({ matkul: m, ...(diganti ? {} : { tanggal: terakhir(m) }) }) }}>
           <option value="">Pilih mata kuliah</option>
-          {KODE_MATKUL.map((x) => <option key={x} value={x}>{nama(x)}</option>)}
+          <OpsiMatkul terpilih={s.matkul} />
         </select>
         <label htmlFor="aw">Tanggal</label>
         <input id="aw" type="date" max={kini.tanggal} value={s.tanggal} onChange={(e) => { setDiganti(true); ganti({ tanggal: e.target.value }) }} />

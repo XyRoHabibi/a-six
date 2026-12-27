@@ -55,6 +55,24 @@ describe('lab', () => {
     expect((await keti('DELETE', '/lab/' + x.id)).status).toBe(200)
     expect((await budi('GET', '/lab')).data).toEqual([])
   })
+  it('yang 4 SKS punya lab, dan modulnya ikut semesternya', async () => {
+    const k = { hari: 0, mulai: 480, selesai: 600, ruang: 'Lab 2', online: false, praktikum: true }
+    const baru = async (matkul: string) => (await keti('PUT', '/lab/baru', { ...m, matkul })).status
+    expect(await baru('jaringan')).toBe(400)
+    await sup('PUT', '/jadwal/semester', { semester: 3 })
+    expect(await baru('jaringan')).toBe(200)
+    expect(await baru('statistika')).toBe(400)
+    expect(await baru('basis')).toBe(400)
+    expect((await budi('GET', '/lab')).data).toHaveLength(1)
+    /* tanda praktikum hanya berlaku untuk yang punya lab */
+    await sup('PUT', '/jadwal/baru', { ...k, matkul: 'jaringan' })
+    await sup('PUT', '/jadwal/baru', { ...k, matkul: 'statistika', hari: 1 })
+    expect((await budi('GET', '/jadwal')).data.kuliah.map((x: { praktikum: boolean }) => x.praktikum)).toEqual([true, false])
+    await sup('PUT', '/jadwal/semester', { semester: 8 })
+    expect(await baru('skripsi')).toBe(400)
+    await sup('PUT', '/jadwal/semester', { semester: 2 })
+    expect((await budi('GET', '/lab')).data).toEqual([])
+  })
 })
 
 describe('absen', () => {

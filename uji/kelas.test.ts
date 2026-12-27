@@ -46,7 +46,7 @@ describe('jadwal tetap', () => {
   it('hanya super admin yang bisa mengubah', async () => {
     for (const k of [keti, adm, budi]) {
       expect((await k('PUT', '/jadwal/baru', isi)).status).toBe(403)
-      expect((await k('PUT', '/jadwal/dosen/basis', { dosen: 'X' })).status).toBe(403)
+      expect((await k('PUT', '/jadwal/semester', { semester: 3 })).status).toBe(403)
       expect((await k('DELETE', '/jadwal/apa-saja')).status).toBe(403)
     }
     expect((await klien()('GET', '/jadwal')).status).toBe(401)
@@ -58,14 +58,29 @@ describe('jadwal tetap', () => {
     expect((await sup('PUT', '/jadwal/baru', { ...isi, hari: 2, selesai: 600 })).data.galat).toMatch(/setelah jam mulai/)
     expect((await sup('PUT', '/jadwal/baru', { ...isi, hari: 2, ruang: ' ' })).data.galat).toMatch(/ruangan/)
     const [a, b] = (await budi('GET', '/jadwal')).data.kuliah
-    expect((await sup('PUT', '/jadwal/' + a.id, { ...isi, online: true })).status).toBe(200)
+    expect((await sup('PUT', '/jadwal/' + a.id, { ...isi, online: true, dosen: ' Dosen Contoh ' })).status).toBe(200)
     expect((await sup('DELETE', '/jadwal/' + b.id)).status).toBe(200)
-    expect((await sup('PUT', '/jadwal/dosen/basis', { dosen: ' Dosen Contoh ' })).status).toBe(200)
-    expect((await sup('PUT', '/jadwal/dosen/lain', { dosen: 'X' })).status).toBe(404)
     const j = (await budi('GET', '/jadwal')).data
     expect(j.kuliah).toHaveLength(1)
     expect(j.kuliah[0]).toMatchObject({ online: true, ruang: '' })
     expect(j.dosen).toEqual({ basis: 'Dosen Contoh' })
+    /* tanpa dosen = tidak berubah, kosong = dihapus, dan jadwal yang gagal tidak ikut mengubah dosen */
+    expect((await sup('PUT', '/jadwal/' + a.id, isi)).status).toBe(200)
+    expect((await sup('PUT', '/jadwal/tidak-ada', { ...isi, hari: 4, dosen: 'Lain' })).status).toBe(404)
+    expect((await budi('GET', '/jadwal')).data.dosen).toEqual({ basis: 'Dosen Contoh' })
+    expect((await sup('PUT', '/jadwal/' + a.id, { ...isi, dosen: '' })).status).toBe(200)
+    expect((await budi('GET', '/jadwal')).data.dosen).toEqual({})
+  })
+  it('ganti semester: jadwal lama disimpan dan tidak ikut bentrok', async () => {
+    expect((await sup('PUT', '/jadwal/semester', { semester: 9 })).status).toBe(400)
+    expect((await budi('GET', '/jadwal')).data.semester).toBe(2)
+    expect((await sup('PUT', '/jadwal/baru', { ...isi, matkul: 'statistika', hari: 5 })).status).toBe(409)
+    expect((await sup('PUT', '/jadwal/semester', { semester: 3 })).status).toBe(200)
+    expect((await budi('GET', '/jadwal')).data).toMatchObject({ semester: 3, kuliah: [] })
+    expect((await sup('PUT', '/jadwal/baru', { ...isi, matkul: 'statistika' })).status).toBe(200)
+    expect((await budi('GET', '/jadwal')).data.kuliah.map((k: { matkul: string }) => k.matkul)).toEqual(['statistika'])
+    expect((await sup('PUT', '/jadwal/semester', { semester: 2 })).status).toBe(200)
+    expect((await budi('GET', '/jadwal')).data.kuliah.map((k: { matkul: string }) => k.matkul)).toEqual(['basis'])
   })
 })
 

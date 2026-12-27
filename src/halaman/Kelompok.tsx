@@ -1,10 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { isianKelompok, KODE_MATKUL, MAKS_KELOMPOK, MATKUL, pengurus, type Matkul } from '../../bersama/aturan.ts'
+import { isianKelompok, MAKS_KELOMPOK, MATKUL, pengurus, type Matkul } from '../../bersama/aturan.ts'
 import { Avatar, Hitung, Ikon, Kepala, Kosong, Lembar, Salah } from '../bagian/dasar.tsx'
 import { draf } from '../bagian/draf.ts'
 import { namaPenulis } from '../bagian/info.tsx'
+import { OpsiMatkul } from '../bagian/kuliah.tsx'
 import { gabung } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qAnggota, qKelompok, qSaya, type Pembagian, type Teman } from '../data.ts'
@@ -198,7 +199,7 @@ export function BagiKelompok() {
       <label htmlFor="kk">Mata kuliah</label>
       <select id="kk" value={d.matkul} onChange={(e) => ganti({ matkul: e.target.value as IsiKelompok['matkul'] })}>
         <option value="">Pilih mata kuliah</option>
-        {KODE_MATKUL.map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)}
+        <OpsiMatkul terpilih={d.matkul} />
         <option value="umum">Tanpa mata kuliah</option>
       </select>
       <p className="la">Jumlah kelompok</p>

@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { KODE_MATKUL, MATKUL, pengurus } from '../../bersama/aturan.ts'
 import { Ikon, Kepala, Kosong } from '../bagian/dasar.tsx'
+import { useMatkul } from '../bagian/kuliah.tsx'
 import { DaftarMateri, matkulMateri, TulisMateri } from '../bagian/materi.tsx'
 import { kueri, qMateri, qSaya } from '../data.ts'
 import { api, minta } from '../klien.ts'
@@ -26,6 +27,9 @@ export function Materi() {
       () => {},
     )
   }, [semua, mk])
+  /* materi semester lalu tetap bisa dicari, di bawah mata kuliah semester ini */
+  const { aktif } = useMatkul()
+  const kode = [...aktif, ...KODE_MATKUL.filter((k) => !aktif.includes(k) && (k === mk || semua.some((m) => m.matkul === k)))]
   const c = cari.trim().toLowerCase()
   const tampil = semua.filter((m) => (!mk || m.matkul === mk) && (!c || [m.judul, m.catatan, matkulMateri(m.matkul), m.tautan, ...m.berkas.map((f) => f.nama)].join(' ').toLowerCase().includes(c)))
   return (
@@ -40,7 +44,7 @@ export function Materi() {
             <input id="cm" type="search" autoComplete="off" maxLength={60} placeholder="Cari judul atau nama file" value={cari} onChange={(e) => setCari(e.target.value)} />
           </div>
           <div className="fr">
-            {[undefined, ...KODE_MATKUL].map((k) => (
+            {[undefined, ...kode].map((k) => (
               <button key={k ?? 'semua'} aria-pressed={mk === k} onClick={() => ke({ to: '/materi', search: k ? { mk: k } : {}, replace: true })}>{k ? MATKUL[k].pendek : 'Semua'}</button>
             ))}
           </div>
@@ -49,12 +53,12 @@ export function Materi() {
       {c && tampil.length > 0 ? (
         <div className="mg"><DaftarMateri materi={tampil} sebut baru={baru} /></div>
       ) : (
-        [...KODE_MATKUL, null].map((k) => {
+        [...kode, null].map((k) => {
           const L = tampil.filter((m) => m.matkul === k)
           return L.length > 0 && (
-            <section key={k ?? 'umum'} className={`mg ${k ?? 'umum'}`}>
+            <section key={k ?? 'umum'} className={`mg ${k ? MATKUL[k].gaya : 'umum'}`}>
               <header>
-                <span className={`ad th ${k ?? 'umum'}`}><img src={`/aset/${k ?? 'i-materi'}.webp`} alt="" /></span>
+                <span className={`ad th ${k ? MATKUL[k].gaya : 'umum'}`}><img src={`/aset/${k ? MATKUL[k].gambar : 'i-materi'}.webp`} alt="" /></span>
                 <div><h2>{matkulMateri(k)}</h2><p className="m s">{L.length} materi</p></div>
               </header>
               <DaftarMateri materi={L} baru={baru} />

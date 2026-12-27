@@ -94,10 +94,10 @@ function KuliahBerikut({ kini }: { kini: Kini }) {
   const pengumuman = infoUntuk(info, k.matkul, tanggal, kini).filter((i) => i.id !== infoTeratas(info, kini)?.id)
   return (
     <>
-      <div className={`hr0 ${k.matkul}`}>
+      <div className={`hr0 ${MATKUL[k.matkul].gaya}`}>
         <button className="at0" style={{ width: '100%' }} onClick={() => ke({ to: '/matkul/$kode', params: { kode: k.matkul } })}>
-          <Sirkuit n={k.matkul} />
-          <img src={`/aset/${k.matkul}.webp`} alt="" />
+          <Sirkuit n={MATKUL[k.matkul].gaya} />
+          <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
           <span className="ki">
             <b>{jalan ? 'Sekarang' : hari === 0 ? `Jam ${k.mulai % 60 ? tulisJam(k.mulai) : k.mulai / 60} nanti` : hari === 1 ? 'Besok' : HARI[hariKe(tanggal)] + (hari === 7 ? ' depan' : '')}</b>
             <h2>{MATKUL[k.matkul].pendek}</h2>
@@ -128,8 +128,8 @@ function KuliahHariIni({ kini }: { kini: Kini }) {
             const ada = !usai && infoUntuk(info, k.matkul, kini.tanggal, kini).length > 0
             return (
               <button key={k.id} className="sp" onClick={() => ke({ to: '/matkul/$kode', params: { kode: k.matkul } })}>
-                <span className={`ad ${k.matkul}`}>
-                  <Sirkuit n={k.matkul} /><img src={`/aset/${k.matkul}.webp`} alt="" />
+                <span className={`ad ${MATKUL[k.matkul].gaya}`}>
+                  <Sirkuit n={MATKUL[k.matkul].gaya} /><img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
                   <span className={ada ? 'lb p' : 'lb'}>{usai ? 'Selesai' : ada ? 'Ada info' : k.mulai <= kini.menit ? 'Sekarang' : tulisJam(k.mulai)}</span>
                 </span>
                 <h3>{MATKUL[k.matkul].pendek}</h3>

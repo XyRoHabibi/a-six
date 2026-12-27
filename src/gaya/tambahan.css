@@ -236,7 +236,22 @@ button { transition: filter .15s; }
 .lf.naik { opacity: .75; }
 a.lf { color: inherit; text-decoration: none; padding-right: 15px; }
 .v-jadwal-tetap .lu.tgh { margin-top: 0; }
-.jtk > b { width: 54px; flex: none; font-size: 14px; line-height: 1.4; font-weight: 700; }
+.mkb { padding: 10px 16px 10px 10px; }
+.rw.mkb > .th { flex: none; width: 60px; height: 60px; border-radius: 19px; }
+.mkb .th > img { width: 68px; }
+.mkb .f1 > .s { display: block; }
+.mkb .jw { font-weight: 700; }
+.v-jadwal-tetap .ls h2 { max-width: none; }
+.smt { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.smt button { height: 52px; border-radius: 18px; background: var(--bg); font-weight: 700; font-size: 18px; text-align: center; }
+.gelap .smt button { background: #383f46; }
+.smt [aria-pressed=true], .gelap .smt [aria-pressed=true] { background: var(--un); }
+.smt-isi { margin-bottom: 14px; }
+.smt-isi h3 { margin: 18px 0 4px; }
+.smt-isi ul { list-style: none; margin: 0; padding: 0; }
+.smt-isi li { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; line-height: 1.4; }
+.smt-isi li > :last-child { flex: none; }
+@media (max-width: 420px) { .smt { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 #nav.sub { display: none; }
 @media (min-width: 600px) {
   #app:has(:is(.v-beranda, .v-info, .v-tugas, .v-jadwal)) { --lebar: 640px; }
@@ -251,7 +266,6 @@ a.lf { color: inherit; text-decoration: none; padding-right: 15px; }
   .pnl { grid-template: 'atas atas' 'kelas isi' 'kelas sandi' 'kelas urus' 1fr / minmax(0, 1.5fr) minmax(320px, 1fr); }
   .pnl-isi { grid-area: isi; }
   .jt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); column-gap: 24px; }
-  .jt-hari { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-content: start; }
   .v-jadwal-tetap .lu.tgh { max-width: 420px; }
 }
 /* mingguan di laptop: satu kolom untuk satu hari */

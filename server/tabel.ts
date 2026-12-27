@@ -1,6 +1,6 @@
 import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, smallint, text, timestamp, unique } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
-import { PERAN, type Alasan, type JenisNotif, type Kelompok, type Matkul, type Tautan } from '../bersama/aturan.ts'
+import { PERAN, SEMESTER_AWAL, type Alasan, type JenisNotif, type Kelompok, type Matkul, type Tautan } from '../bersama/aturan.ts'
 
 const waktu = (n: string) => timestamp(n, { withTimezone: true })
 
@@ -89,6 +89,8 @@ export const pengaturan = pgTable('pengaturan', {
   /** kuliah pertama dan terakhir semester ini; di luar itu pengingat kuliah tidak dikirim */
   kuliahMulai: date('kuliah_mulai', { mode: 'string' }),
   kuliahSelesai: date('kuliah_selesai', { mode: 'string' }),
+  /** jadwal semester lain tetap tersimpan, hanya tidak ditampilkan */
+  semester: smallint('semester').notNull().default(SEMESTER_AWAL),
 })
 /** Penghitung percobaan masuk, supaya kata sandi tidak bisa ditebak terus-menerus. */
 export const percobaan = pgTable('percobaan', {

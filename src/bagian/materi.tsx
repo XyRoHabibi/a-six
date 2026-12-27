@@ -1,7 +1,7 @@
 /* Materi: baris, rincian, dan lembar menambah atau mengubah. */
 import { useState } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { isianMateri, KODE_MATKUL, MATKUL, pengurus, type Matkul } from '../../bersama/aturan.ts'
+import { isianMateri, MATKUL, pengurus, type Matkul } from '../../bersama/aturan.ts'
 import { sebutHari, wita } from '../../bersama/waktu.ts'
 import { kueri, qMateri, qSaya, type Materi } from '../data.ts'
 import { api, minta } from '../klien.ts'
@@ -9,7 +9,7 @@ import { PilihBerkas, tulisUkuran, useUnggah, type Lampiran } from './berkas.tsx
 import { Hapus, Ikon, Lembar, Salah, Teks } from './dasar.tsx'
 import { draf } from './draf.ts'
 import { namaPenulis } from './info.tsx'
-import { useKini } from './kuliah.tsx'
+import { OpsiMatkul, useKini } from './kuliah.tsx'
 import { pesan } from './pesan.ts'
 
 const JENIS: Record<string, string> = { pdf: 'PDF', ppt: 'PPT', pptx: 'PPT', doc: 'DOC', docx: 'DOC', xls: 'XLS', xlsx: 'XLS', csv: 'XLS', zip: 'ZIP', rar: 'ZIP', png: 'IMG', jpg: 'IMG', jpeg: 'IMG', webp: 'IMG', gif: 'IMG' }
@@ -111,7 +111,7 @@ export function TulisMateri({ m, matkul, tutup }: { m?: Materi; matkul?: Matkul;
         <label htmlFor="mk">Mata kuliah</label>
         <select id="mk" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as IsiMateri['matkul'] })}>
           <option value="">Pilih mata kuliah</option>
-          {KODE_MATKUL.map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)}
+          <OpsiMatkul terpilih={s.matkul} />
           <option value="umum">Tanpa mata kuliah</option>
         </select>
         <p className="la">File</p>

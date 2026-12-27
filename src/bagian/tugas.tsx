@@ -1,14 +1,14 @@
 /* Tugas: kartu, rincian, dan lembar menambah atau mengubah. */
 import { useState } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { isianTugas, KODE_MATKUL, MATKUL, pengurus, type Matkul } from '../../bersama/aturan.ts'
+import { isianTugas, MATKUL, pengurus, type Matkul } from '../../bersama/aturan.ts'
 import { selisihHari, tambahHari, tulisHari, tulisJam, wita } from '../../bersama/waktu.ts'
 import { kueri, qSaya, qTugas, type Tugas } from '../data.ts'
 import { api, minta } from '../klien.ts'
 import { PilihBerkas, tulisUkuran, useUnggah, type Lampiran } from './berkas.tsx'
 import { Hapus, Ikon, Lembar, Salah, Teks } from './dasar.tsx'
 import { draf } from './draf.ts'
-import { useKini, type Kini } from './kuliah.tsx'
+import { OpsiMatkul, useKini, type Kini } from './kuliah.tsx'
 import { pesan } from './pesan.ts'
 
 const namaMatkul = (k: Matkul | null) => (k ? MATKUL[k].pendek : 'Tanpa mata kuliah')
@@ -159,7 +159,7 @@ export function TulisTugas({ t, matkul, tutup }: { t?: Tugas; matkul?: Matkul; t
         <label htmlFor="tugas-matkul">Mata kuliah</label>
         <select id="tugas-matkul" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as IsiTugas['matkul'] })}>
           <option value="">Pilih mata kuliah</option>
-          {KODE_MATKUL.map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)}
+          <OpsiMatkul terpilih={s.matkul} />
           <option value="umum">Tanpa mata kuliah</option>
         </select>
         <div className="wk">

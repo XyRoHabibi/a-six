@@ -1,0 +1,1 @@
+ALTER TABLE "pengaturan" ADD COLUMN "semester" smallint DEFAULT 2 NOT NULL;

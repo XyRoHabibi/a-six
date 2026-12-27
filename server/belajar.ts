@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import {
-  adaMatkul, isianAbsen, isianAturanAbsen, isianDibaca, isianKelompok, isianMateri, isianModul, isianTanda, MATKUL, pengurus, type Matkul,
+  adaMatkul, isianAbsen, isianAturanAbsen, isianDibaca, isianKelompok, isianMateri, isianModul, isianTanda, kodeSemester, MATKUL, pengurus, punyaLab, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, wita } from '../bersama/waktu.ts'
 import { hapusBerkas } from './berkas.ts'
@@ -11,6 +11,7 @@ import { galat, HILANG, isian, kembar, wajibPengurus, type Env } from './dasar.t
 import { db } from './db.ts'
 import { kabari } from './notifikasi.ts'
 import { pasangLampiran } from './lampiran.ts'
+import { semesterKini } from './semester.ts'
 import { absen, anggota, aturanAbsen, berkas, kelompok, materi, modul, modulTanda, pengguna } from './tabel.ts'
 
 const penulis = { nama: anggota.panggilan, peran: anggota.peran }
@@ -28,7 +29,7 @@ export const belajar = new Hono<Env>()
   /* ---------- lab ---------- */
   .get('/lab', async (c) => {
     const [semua, tanda] = await Promise.all([
-      db.select().from(modul).orderBy(asc(modul.matkul), desc(modul.nomor)),
+      db.select().from(modul).where(inArray(modul.matkul, kodeSemester(await semesterKini()))).orderBy(asc(modul.matkul), desc(modul.nomor)),
       db.select().from(modulTanda).where(eq(modulTanda.anggotaId, c.get('saya').id)),
     ])
     return c.json(semua.map((m) => ({ ...m, tanda: Array.from({ length: m.jumlah }, (_, i) => tanda.find((t) => t.modulId === m.id && t.kasus === i + 1)?.status ?? 0) })))
@@ -36,6 +37,7 @@ export const belajar = new Hono<Env>()
   .put('/lab/:id', wajibPengurus, isian(isianModul), async (c) => {
     const { tanggal, jam, ...isi } = c.req.valid('json')
     const id = c.req.param('id')
+    if (!punyaLab(isi.matkul) || MATKUL[isi.matkul].semester !== (await semesterKini())) throw galat(400, 'Mata kuliah ini tidak punya lab di semester ini.')
     const nilai = { ...isi, batasVideo: tanggal ? dariWita(tanggal, jam) : null }
     try {
       if (id === 'baru') {

@@ -1,9 +1,10 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { isianModul, LAB, MATKUL, pengurus, STATUS_LAB, STATUS_LAB_PENDEK, type Matkul } from '../../bersama/aturan.ts'
+import { isianModul, MATKUL, pengurus, STATUS_LAB, STATUS_LAB_PENDEK, type Matkul } from '../../bersama/aturan.ts'
 import { tulisJam, wita } from '../../bersama/waktu.ts'
 import { Hapus, Hitung, Ikon, Kepala, Lembar, Salah, Sirkuit } from '../bagian/dasar.tsx'
 import { Lonceng } from '../bagian/info.tsx'
+import { useMatkul } from '../bagian/kuliah.tsx'
 import { batasVideo, gabung, jumlahVideo, perluVideo } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qLab, qSaya, type Modul } from '../data.ts'
@@ -20,10 +21,11 @@ export function Lab() {
   const n = jumlahVideo(semua)
   const kelola = !saya.nim
   const urus = pengurus(saya.peran)
-  const matkul = LAB.filter((k) => semua.some((m) => m.matkul === k))
+  const { semester, lab } = useMatkul()
+  const matkul = [...new Set(semua.map((m) => m.matkul))]
   const tampil = semua.filter((m) => !saring || m.matkul === saring)
   const dibuka = semua.find((m) => m.id === buka?.id)
-  const judul = <h1>Lab <mark style={{ '--w': 'var(--hi)' } as CSSProperties}>{LAB.length === 1 ? MATKUL[LAB[0]!].pendek : 'semester 2'}</mark></h1>
+  const judul = <h1>Lab <mark style={{ '--w': 'var(--hi)' } as CSSProperties}>{lab.length === 1 ? MATKUL[lab[0]!].pendek : `semester ${semester}`}</mark></h1>
   const tanda = useMutation({
     mutationFn: (t: { id: string; kasus: number; status: number }) => minta(api.lab[':id'][':kasus'].$put({ param: { id: t.id, kasus: String(t.kasus) }, json: { status: t.status } })),
     /* langsung berubah di layar; dikembalikan kalau gagal tersimpan */
@@ -56,18 +58,18 @@ export function Lab() {
           {[null, ...matkul].map((k) => <button key={k ?? 'semua'} aria-pressed={saring === k} onClick={() => setSaring(k)}>{k ? MATKUL[k].pendek : 'Semua'}</button>)}
         </div>
       )}
-      {urus && <button className="rw ctn ksg tb tbl" onClick={() => setUbah('baru')}><span><h3>Tambah modul</h3></span><Ikon n="tambah" /></button>}
+      {urus && lab.length > 0 && <button className="rw ctn ksg tb tbl" onClick={() => setUbah('baru')}><span><h3>Tambah modul</h3></span><Ikon n="tambah" /></button>}
       <div className="lbd">
         {tampil.map((m) => {
           const v = perluVideo(m)
           const b = m.tanda.filter(beres).length
           return (
-            <article key={m.id} className={`md ${m.matkul}`}>
+            <article key={m.id} className={`md ${MATKUL[m.matkul].gaya}`}>
               <header>
-                <span className={`ad th ${m.matkul}`}><img src={`/aset/${m.matkul}.webp`} alt="" /></span>
+                <span className={`ad th ${MATKUL[m.matkul].gaya}`}><img src={`/aset/${MATKUL[m.matkul].gambar}.webp`} alt="" /></span>
                 <div>
                   <h3>Modul {m.nomor}: {m.judul}</h3>
-                  <p className="m s">{LAB.length > 1 && `${MATKUL[m.matkul].pendek}, `}{kelola ? `${m.jumlah} studi kasus` : `${b} dari ${m.jumlah} beres`}</p>
+                  <p className="m s">{lab.length > 1 && `${MATKUL[m.matkul].pendek}, `}{kelola ? `${m.jumlah} studi kasus` : `${b} dari ${m.jumlah} beres`}</p>
                   {!kelola && <div className="pr"><i style={{ width: `${(b / m.jumlah) * 100}%` }} /></div>}
                 </div>
                 {urus && <button className="mu0" onClick={() => setUbah(m.id)} aria-label={`Ubah modul ${m.nomor}`}>Ubah</button>}
@@ -89,7 +91,7 @@ export function Lab() {
       {!semua.length && (
         <div className="ks">
           <span className="ad"><Sirkuit n="aljabar" /><img src="/aset/tidur.webp" alt="" /></span>
-          <h2>Belum ada modul</h2><p className="m">Modul lab dari ketua tingkat dan admin muncul di sini.</p>
+          <h2>{lab.length ? 'Belum ada modul' : 'Tidak ada lab'}</h2><p className="m">{lab.length ? 'Modul lab dari ketua tingkat dan admin muncul di sini.' : `Tidak ada mata kuliah semester ${semester} yang punya lab.`}</p>
         </div>
       )}
       {buka && dibuka && (
@@ -100,15 +102,15 @@ export function Lab() {
           ))}
         </Lembar>
       )}
-      {ubah && (ubah === 'baru' || semua.some((m) => m.id === ubah)) && <UbahModul key={ubah} m={semua.find((m) => m.id === ubah)} semua={semua} tutup={() => setUbah(null)} />}
+      {ubah && (ubah === 'baru' || semua.some((m) => m.id === ubah)) && <UbahModul key={ubah} m={semua.find((m) => m.id === ubah)} semua={semua} lab={lab} tutup={() => setUbah(null)} />}
     </>
   )
 }
 
-function UbahModul({ m, semua, tutup }: { m?: Modul; semua: Modul[]; tutup: () => void }) {
+function UbahModul({ m, semua, lab, tutup }: { m?: Modul; semua: Modul[]; lab: Matkul[]; tutup: () => void }) {
   const batas = m?.batasVideo ? wita(new Date(m.batasVideo)) : null
   const [s, setS] = useState({
-    matkul: m?.matkul ?? (LAB.length === 1 ? LAB[0]! : ('' as Matkul | '')),
+    matkul: m?.matkul ?? (lab.length === 1 ? lab[0]! : ('' as Matkul | '')),
     nomor: String(m?.nomor ?? Math.min(30, Math.max(0, ...semua.map((x) => x.nomor)) + 1)),
     judul: m?.judul ?? '', jumlah: m?.jumlah ?? 5, tanggal: batas?.tanggal ?? '', jam: batas ? tulisJam(batas.menit, ':') : '23:59',
   })
@@ -131,12 +133,12 @@ function UbahModul({ m, semua, tutup }: { m?: Modul; semua: Modul[]; tutup: () =
   return (
     <Lembar judul={m ? 'Ubah modul' : 'Modul baru'} tutup={tutup}>
       <form className="isi" noValidate onSubmit={(e) => { e.preventDefault(); simpan.mutate() }}>
-        {LAB.length > 1 && (
+        {lab.length > 1 && (
           <>
             <label htmlFor="dk">Mata kuliah</label>
             <select id="dk" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as Matkul })}>
               <option value="">Pilih mata kuliah</option>
-              {LAB.map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)}
+              {lab.map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)}
             </select>
           </>
         )}
