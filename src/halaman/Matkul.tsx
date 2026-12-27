@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter } from '@tanstack/react-router'
-import { isianCatatan, JENIS_UJIAN, MATKUL, pengurus, punyaLab, type Matkul as Kode } from '../../bersama/aturan.ts'
+import { isianCatatan, JENIS_UJIAN, gambarMatkul, MATKUL, pengurus, punyaLab, type Matkul as Kode } from '../../bersama/aturan.ts'
 import { HARI, hariKe, tambahHari, tulisHari } from '../../bersama/waktu.ts'
 import { Hapus, Ikon, Lembar, Salah, Sirkuit, Teks } from '../bagian/dasar.tsx'
 import { draf } from '../bagian/draf.ts'
@@ -46,7 +46,7 @@ export function Matkul() {
       <div className={`ad dt ${m.gaya}`}>
         <div className="at"><button className="bul" onClick={kembali} aria-label="Kembali"><Ikon n="kembali" /></button><Lonceng /></div>
         <Sirkuit n={m.gaya} />
-        <img src={`/aset/${m.gambar}.webp`} alt="" />
+        <img src={gambarMatkul(kode)} alt="" />
       </div>
       <div className={`lm ${m.gaya}`}>
         <h1>{m.nama}</h1>

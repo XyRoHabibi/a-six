@@ -1,7 +1,7 @@
 /* Semester kelas ini, dan jadwal tiap mata kuliahnya yang berulang tiap minggu. Hanya super admin. */
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { isianKuliah, isianMasa, isianUjian, JENIS_UJIAN, jumlahSks, kodeSemester, MATKUL, punyaLab, SEMESTER, type JenisUjian, type Matkul } from '../../bersama/aturan.ts'
+import { isianKuliah, isianMasa, isianUjian, JENIS_UJIAN, jumlahSks, kodeSemester, gambarMatkul, MATKUL, punyaLab, SEMESTER, type JenisUjian, type Matkul } from '../../bersama/aturan.ts'
 import { bacaJam, HARI, tulisHari, tulisJam } from '../../bersama/waktu.ts'
 import { Hapus, Ikon, Kepala, Lembar, Sakelar, Salah, Sirkuit } from '../bagian/dasar.tsx'
 import { TulisInfo } from '../bagian/info.tsx'
@@ -103,7 +103,7 @@ function Baris({ kode, nama, ikon, buka, children }: { kode: Matkul; nama?: stri
   const m = MATKUL[kode]
   return (
     <button className="rw mkb" onClick={buka}>
-      <span className={`ad th ${m.gaya}`}><img src={`/aset/${m.gambar}.webp`} alt="" /></span>
+      <span className={`ad th ${m.gaya}`}><img src={gambarMatkul(kode)} alt="" /></span>
       <span className="f1"><h3>{nama ?? m.pendek}</h3>{children}</span>
       <Ikon n={ikon} />
     </button>

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { JENIS_UJIAN, MATKUL, pengurus } from '../../bersama/aturan.ts'
+import { JENIS_UJIAN, gambarMatkul, MATKUL, pengurus } from '../../bersama/aturan.ts'
 import { HARI, hariKe, rentang, seninDari, tambahHari, tulisHari, tulisJam } from '../../bersama/waktu.ts'
 import { Ikon, Kosong, Sirkuit } from '../bagian/dasar.tsx'
 import { Lonceng, TulisInfo } from '../bagian/info.tsx'
@@ -76,7 +76,7 @@ export function Jadwal() {
                   const usai = t === kini.tanggal && k.selesai <= kini.menit
                   return (
                     <button key={k.id} className={`kl mb ${MATKUL[k.matkul].gaya} ${usai ? 'lw' : ''}`} onClick={() => buka(k.matkul)}>
-                      <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
+                      <img src={gambarMatkul(k.matkul)} alt="" />
                       <h2>{MATKUL[k.matkul].pendek}</h2>
                       {jadwal.dosen[k.matkul] && <p className="ds">{jadwal.dosen[k.matkul]}</p>}
                       <p>{jam(k)}, <span>{usai ? 'selesai' : tempat(k)}</span></p>
@@ -108,7 +108,7 @@ export function Jadwal() {
                 {iniHari && lagi > 0 && (!i || daftar[i - 1]!.mulai <= kini.menit) && <p className="sk0">Sekarang {tulisJam(kini.menit)}<i /></p>}
                 <button className={`kl ${MATKUL[k.matkul].gaya} ${usai ? 'lw' : ''}`} onClick={() => buka(k.matkul)}>
                   <Sirkuit n={MATKUL[k.matkul].gaya} />
-                  <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
+                  <img src={gambarMatkul(k.matkul)} alt="" />
                   <span className="j">{jam(k)}</span>
                   <h2>{MATKUL[k.matkul].pendek}</h2>
                   {jadwal.dosen[k.matkul] && <p className="ds">{jadwal.dosen[k.matkul]}</p>}

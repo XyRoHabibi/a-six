@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { JENIS_UJIAN, MATKUL, matkulAktif, punyaLab, type Matkul } from '../../bersama/aturan.ts'
+import { JENIS_UJIAN, gambarMatkul, MATKUL, matkulAktif, punyaLab, type Matkul } from '../../bersama/aturan.ts'
 import { HARI, hariKe, namaBulan, selisihHari, tambahHari, tulisHari, tulisJam, wita } from '../../bersama/waktu.ts'
 import { qJadwal, type Info, type Jadwal, type Kuliah, type Ujian } from '../data.ts'
 
@@ -76,7 +76,7 @@ export function KartuUjian({ u, kini, info, tanda = '' }: { u: Ujian; kini: Kini
   const lencana = jalan ? 'Sedang berlangsung' : !usai && infoUntuk(info, u.matkul, u.tanggal, kini).length ? 'Ada info' : ''
   return (
     <button className={`kl mb ${MATKUL[u.matkul].gaya} ${usai ? 'lw' : ''}`} onClick={() => ke({ to: '/matkul/$kode', params: { kode: u.matkul } })}>
-      <img src={`/aset/${MATKUL[u.matkul].gambar}.webp`} alt="" />
+      <img src={gambarMatkul(u.matkul)} alt="" />
       <h2>{tanda}{MATKUL[u.matkul].pendek}</h2>
       <p>{jam(u)}<br />{usai ? 'Selesai' : u.ruang}</p>
       {lencana && <span className="lb p">{lencana}</span>}

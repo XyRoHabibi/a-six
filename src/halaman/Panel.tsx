@@ -43,7 +43,7 @@ export function Panel() {
             <p>{sudah === kelas.length ? 'Semua anggota sudah memakai aplikasinya' : sandi.sandi ? `${kelas.length - sudah} orang lagi belum masuk` : 'Pasang kata sandi awal dulu supaya mereka bisa masuk'}</p>
           </div>
           <button className="bt" onClick={() => ke({ to: '/akun', search: sudah < kelas.length ? { saring: 'belum' } : {} })}>{sudah < kelas.length ? 'Lihat yang belum' : 'Lihat anggota'}</button>
-          <img src="/aset/orkom.webp" alt="" />
+          <img src="/aset/matkul/orkom.webp" alt="" />
         </section>
         <section className="pnl-isi">
           <div className="sb"><h2>Isi aplikasi</h2></div>

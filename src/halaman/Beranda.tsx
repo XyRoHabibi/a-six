@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { JENIS_UJIAN, MATKUL, pengurus } from '../../bersama/aturan.ts'
+import { JENIS_UJIAN, gambarMatkul, MATKUL, pengurus } from '../../bersama/aturan.ts'
 import { HARI, hariKe, selisihHari, tulisHari, tulisJam } from '../../bersama/waktu.ts'
 import { daftarUltah } from '../bagian/asix.ts'
 import { AjakNotif } from '../bagian/notif.tsx'
@@ -100,7 +100,7 @@ function KuliahBerikut({ kini }: { kini: Kini }) {
       <div className={`hr0 ${MATKUL[k.matkul].gaya}`}>
         <button className="at0" style={{ width: '100%' }} onClick={() => ke({ to: '/matkul/$kode', params: { kode: k.matkul } })}>
           <Sirkuit n={MATKUL[k.matkul].gaya} />
-          <img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
+          <img src={gambarMatkul(k.matkul)} alt="" />
           <span className="ki">
             <b>{u && `${JENIS_UJIAN[u.jenis]} `}{(jalan ? 'Sekarang' : hari === 0 ? `Jam ${k.mulai % 60 ? tulisJam(k.mulai) : k.mulai / 60} nanti` : hari === 1 ? 'Besok' : HARI[hariKe(tanggal)] + (hari >= 7 ? ' depan' : '')).replace(/^./, (h) => (u ? h.toLowerCase() : h))}</b>
             <h2>{MATKUL[k.matkul].pendek}</h2>
@@ -147,7 +147,7 @@ function KuliahHariIni({ kini }: { kini: Kini }) {
             return (
               <button key={k.id} className="sp" onClick={() => ke({ to: '/matkul/$kode', params: { kode: k.matkul } })}>
                 <span className={`ad ${MATKUL[k.matkul].gaya}`}>
-                  <Sirkuit n={MATKUL[k.matkul].gaya} /><img src={`/aset/${MATKUL[k.matkul].gambar}.webp`} alt="" />
+                  <Sirkuit n={MATKUL[k.matkul].gaya} /><img src={gambarMatkul(k.matkul)} alt="" />
                   <span className={ada ? 'lb p' : 'lb'}>{usai ? 'Selesai' : ada ? 'Ada info' : k.mulai <= kini.menit ? 'Sekarang' : tulisJam(k.mulai)}</span>
                 </span>
                 <h3>{MATKUL[k.matkul].pendek}</h3>
@@ -235,7 +235,7 @@ export function Beranda() {
             <p>{kelas ? `${kelas.filter((a) => a.sudahMasuk).length} dari ${kelas.length} orang sudah punya kata sandi` : 'Memuat...'}</p>
           </div>
           <button className="bt" onClick={() => ke({ to: '/panel' })}>Buka panel</button>
-          <img src="/aset/orkom.webp" alt="" />
+          <img src="/aset/matkul/orkom.webp" alt="" />
         </section>
       )}
       {kurang && (

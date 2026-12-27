@@ -32,7 +32,13 @@ export default defineConfig({
         /* data kelas selalu diambil dari server, tidak pernah dari simpanan */
         navigateFallbackDenylist: [/^\/api\//],
         importScripts: ['/notif-sw.js'],
-        globIgnores: ['notif-sw.js'],
+        /* gambar mata kuliah semua semester terlalu banyak untuk diunduh sekaligus: disimpan begitu pernah dilihat */
+        globIgnores: ['notif-sw.js', 'aset/matkul/**'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.pathname.startsWith('/aset/matkul/'),
+          handler: 'StaleWhileRevalidate',
+          options: { cacheName: 'matkul', expiration: { maxEntries: 60 }, cacheableResponse: { headers: { 'Content-Type': 'image/webp' } } },
+        }],
       },
     }),
   ],

@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { KODE_MATKUL, MATKUL, pengurus } from '../../bersama/aturan.ts'
+import { KODE_MATKUL, gambarMatkul, MATKUL, pengurus } from '../../bersama/aturan.ts'
 import { Ikon, Kepala, Kosong } from '../bagian/dasar.tsx'
 import { useMatkul } from '../bagian/kuliah.tsx'
 import { DaftarMateri, matkulMateri, TulisMateri } from '../bagian/materi.tsx'
@@ -58,7 +58,7 @@ export function Materi() {
           return L.length > 0 && (
             <section key={k ?? 'umum'} className={`mg ${k ? MATKUL[k].gaya : 'umum'}`}>
               <header>
-                <span className={`ad th ${k ? MATKUL[k].gaya : 'umum'}`}><img src={`/aset/${k ? MATKUL[k].gambar : 'i-materi'}.webp`} alt="" /></span>
+                <span className={`ad th ${k ? MATKUL[k].gaya : 'umum'}`}><img src={k ? gambarMatkul(k) : '/aset/i-materi.webp'} alt="" /></span>
                 <div><h2>{matkulMateri(k)}</h2><p className="m s">{L.length} materi</p></div>
               </header>
               <DaftarMateri materi={L} baru={baru} />

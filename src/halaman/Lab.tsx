@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react'
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
-import { isianModul, MATKUL, pengurus, STATUS_LAB, STATUS_LAB_PENDEK, type Matkul } from '../../bersama/aturan.ts'
+import { isianModul, gambarMatkul, MATKUL, pengurus, STATUS_LAB, STATUS_LAB_PENDEK, type Matkul } from '../../bersama/aturan.ts'
 import { tulisJam, wita } from '../../bersama/waktu.ts'
 import { Hapus, Hitung, Ikon, Kepala, Lembar, Salah, Sirkuit } from '../bagian/dasar.tsx'
 import { Lonceng } from '../bagian/info.tsx'
@@ -66,7 +66,7 @@ export function Lab() {
           return (
             <article key={m.id} className={`md ${MATKUL[m.matkul].gaya}`}>
               <header>
-                <span className={`ad th ${MATKUL[m.matkul].gaya}`}><img src={`/aset/${MATKUL[m.matkul].gambar}.webp`} alt="" /></span>
+                <span className={`ad th ${MATKUL[m.matkul].gaya}`}><img src={gambarMatkul(m.matkul)} alt="" /></span>
                 <div>
                   <h3>Modul {m.nomor}: {m.judul}</h3>
                   <p className="m s">{lab.length > 1 && `${MATKUL[m.matkul].pendek}, `}{kelola ? `${m.jumlah} studi kasus` : `${b} dari ${m.jumlah} beres`}</p>
