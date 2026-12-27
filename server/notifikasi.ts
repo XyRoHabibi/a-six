@@ -3,32 +3,45 @@ import { Hono } from 'hono'
 import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm'
 import { sendNotification } from 'web-push'
 import { isianNotif, isianPerangkat, isianPerangkatHp, type JenisNotif } from '../bersama/aturan.ts'
+import { gambarMatkul, MATKUL, type Gaya, type Matkul } from '../bersama/kurikulum.ts'
 import { ALAMAT, galat, isian, type Env } from './dasar.ts'
 import { db } from './db.ts'
 import { adaFirebase, kirimHp } from './firebase.ts'
 import { bolehCoba } from './login.ts'
 import { anggota, perangkat, sesi } from './tabel.ts'
 
-export type Kabar = { judul: string; isi: string; /** halaman yang dibuka saat diketuk */ ke: string }
+export type Kabar = { judul: string; isi: string; /** halaman yang dibuka saat diketuk */ ke: string; /** gambar notifikasinya; kalau kosong, mengikuti halamannya */ matkul?: Matkul | null; gambar?: string; warna?: string }
 const publicKey = process.env.VAPID_PUBLIK
 const privateKey = process.env.VAPID_RAHASIA
 /* layanan pengirim menolak alamat http, jadi di laptop dipakai alamat contoh */
 const subject = ALAMAT?.startsWith('https://') ? ALAMAT : 'https://example.com'
 
+/* Gambar dan warna notifikasi. Semuanya dikirim dari sini, jadi bisa diganti tanpa memasang ulang APK. Warnanya sama dengan src/gaya/a6.css. */
+const WARNA: Record<Gaya, string> = { struktur: '#e07a3c', basis: '#9eb0c0', aljabar: '#6aaad8', diskrit: '#e37d63', orkom: '#4dbb98' }
+const RUPA: Record<string, [gambar: string, warna: string]> = {
+  info: ['i-info', '#e07a3c'], tugas: ['i-tugas', '#efb23e'], jadwal: ['i-jadwal', '#6aaad8'], lab: ['i-lab', '#4dbb98'], materi: ['i-materi', '#6aaad8'],
+  kelompok: ['i-kelompok', '#9eb0c0'], voting: ['i-voting', '#e37d63'], ultah: ['i-ultah', '#efb23e'],
+}
+function rupa({ ke, matkul, gambar, warna }: Kabar) {
+  const [g, w] = RUPA[ke.split('/')[1]!] ?? ['senang', '#e07a3c']
+  return { gambar: gambar ?? (matkul ? gambarMatkul(matkul) : `/aset/${g}.webp`), warna: warna ?? (matkul ? WARNA[MATKUL[matkul].gaya] : w) }
+}
+
 /* aplikasi Android disimpan di tabel yang sama, alamatnya diawali ini */
 const HP = 'fcm:'
 type Perangkat = { endpoint: string; p256dh: string; auth: string }
 const buang = (endpoint: string) => db.delete(perangkat).where(eq(perangkat.endpoint, endpoint))
-async function kirim(p: Perangkat, { judul, isi, ke }: Kabar): Promise<boolean> {
+async function kirim(p: Perangkat, kabar: Kabar): Promise<boolean> {
+  const { judul, isi, ke } = kabar
   const pendek = isi.length > 300 ? `${isi.slice(0, 297)}...` : isi
   if (p.endpoint.startsWith(HP)) {
-    const hasil = await kirimHp(p.endpoint.slice(HP.length), { judul, isi: pendek, ke })
+    const hasil = await kirimHp(p.endpoint.slice(HP.length), { judul, isi: pendek, ke, ...rupa(kabar) })
     if (hasil === 'hilang') await buang(p.endpoint)
     return hasil === 'ok'
   }
   if (!publicKey || !privateKey) return false
   try {
-    await sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ judul, isi: pendek, ke }), {
+    await sendNotification({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, JSON.stringify({ judul, isi: pendek, ke, gambar: rupa(kabar).gambar }), {
       vapidDetails: { subject, publicKey, privateKey }, TTL: 12 * 3600, urgency: 'high', timeout: 5000,
     })
     return true

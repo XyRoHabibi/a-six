@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, Link, Outlet, redirect, RouterProvider, useLocation, useRouter } from '@tanstack/react-router'
 import { Menu } from './bagian/Menu.tsx'
+import { catatRiwayat, keMenu } from './bagian/riwayat.ts'
+import { Tarik } from './bagian/Tarik.tsx'
 import { usePesan } from './bagian/pesan.ts'
 import { adaMatkul, pengurus, type Matkul as KodeMatkul } from '../bersama/aturan.ts'
 import { dengarNotif, sambungNotif } from './bagian/notif.tsx'
@@ -52,6 +54,8 @@ const MENU_KELOLA = [
 
 /* nama gaya halaman rincian */
 const RINCI: Record<string, string> = { teman: 'orang', kelompok: 'keldet' }
+/* halaman masuk belum punya isi untuk dimuat ulang, dan obrolan punya gulirannya sendiri */
+const TANPA_TARIK = ['/masuk', '/sandi-baru', '/pilih-avatar', '/asix']
 const gulir = new Map<string, number>()
 
 function Kerangka() {
@@ -92,6 +96,7 @@ function Kerangka() {
         <Outlet />
       </main>
       {(adaMenu || samping) && <Menu menu={menu} pathname={pathname} angka={sisa} kelas={samping ? (adaMenu ? 'kelola' : 'kelola sub') : undefined} merek={samping} />}
+      {!TANPA_TARIK.includes(pathname) && <Tarik view={view} halaman={pathname} />}
       <div id="toast" role="status">{isi && <p>{isi}</p>}</div>
     </>
   )
@@ -221,10 +226,12 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
 }
+catatRiwayat(router.history)
 dengarNotif((ke) => {
   /* lembar yang terbuka menahan perpindahan halaman, jadi ditutup dulu */
   document.querySelectorAll<HTMLElement>('.tirai').forEach((t) => t.click())
-  router.history.push(ke, undefined, { ignoreBlocker: true })
+  if (MENU.some((m) => m.ke === ke)) keMenu(router, MENU[0].ke, ke)
+  else if (router.history.location.href !== ke) router.history.push(ke, undefined, { ignoreBlocker: true })
 })
 padaKeluar(() => {
   if (router.state.location.pathname === '/masuk') return

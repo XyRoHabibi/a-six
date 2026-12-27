@@ -42,7 +42,7 @@ export const belajar = new Hono<Env>()
     try {
       if (id === 'baru') {
         await db.insert(modul).values({ id: randomUUID(), ...nilai })
-        await kabari('lain', { judul: `Modul ${isi.nomor} ${MATKUL[isi.matkul].pendek}`, isi: `${isi.judul}, ${isi.jumlah} studi kasus`, ke: '/lab' }, { kecuali: c.get('saya').id })
+        await kabari('lain', { judul: `Modul ${isi.nomor} ${MATKUL[isi.matkul].pendek}`, isi: `${isi.judul}, ${isi.jumlah} studi kasus`, ke: '/lab', matkul: isi.matkul }, { kecuali: c.get('saya').id })
       }
       else if (!(await db.update(modul).set(nilai).where(eq(modul.id, id)).returning({ id: modul.id })).length) throw galat(404, HILANG)
     } catch (e) {
@@ -148,7 +148,7 @@ export const belajar = new Hono<Env>()
       await tx.insert(materi).values({ id, ...isi, penulisId: saya.id, dibuat: new Date() })
       await pasangLampiran(tx, { materiId: id }, file, saya)
     })
-    await kabari('lain', { judul: `Materi baru: ${isi.judul}`, isi: isi.matkul ? MATKUL[isi.matkul].pendek : 'Tanpa mata kuliah', ke: '/materi' }, { kecuali: saya.id })
+    await kabari('lain', { judul: `Materi baru: ${isi.judul}`, isi: isi.matkul ? MATKUL[isi.matkul].pendek : 'Tanpa mata kuliah', ke: '/materi', matkul: isi.matkul }, { kecuali: saya.id })
     return c.json({ id })
   })
   .put('/materi/:id', wajibPengurus, isian(isianMateri), async (c) => {

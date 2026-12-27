@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { Ikon, Lambang } from './dasar.tsx'
+import { keMenu } from './riwayat.ts'
 
 type Isi = { ke: string; ikon: Parameters<typeof Ikon>[0]['n']; nama: string }
 /** Jarak geser (px) sebelum sentuhan dianggap menggeser, bukan mengetuk. */
@@ -23,7 +24,7 @@ export function Menu({ menu, pathname, angka, kelas, merek }: { menu: readonly I
   const pilih = geser ?? kini
   const buka = (ke: string) => {
     if (ke !== pathname) setTuju(ke)
-    void router.navigate({ to: ke })
+    keMenu(router, menu[0]!.ke, ke)
   }
 
   /** Letak jari dalam satuan menu: 0 = tengah menu pertama. */

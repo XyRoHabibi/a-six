@@ -69,7 +69,7 @@ async function pagi(kini: string) {
   const [U, kumpul, orang] = await Promise.all([
     ujianDi(kini),
     perluKumpul(kini),
-    db.select({ id: anggota.id, nama: anggota.panggilan, lahir: anggota.tanggalLahir, nim: pengguna.username }).from(anggota).innerJoin(pengguna, eq(pengguna.id, anggota.id)).where(and(eq(anggota.aktif, true), isNotNull(anggota.tanggalLahir))),
+    db.select({ id: anggota.id, nama: anggota.panggilan, avatar: anggota.avatar, lahir: anggota.tanggalLahir, nim: pengguna.username }).from(anggota).innerJoin(pengguna, eq(pengguna.id, anggota.id)).where(and(eq(anggota.aktif, true), isNotNull(anggota.tanggalLahir))),
   ])
   const u = U.length ? await kabari('pengingat', (): Kabar => ({ judul: `Hari ini: ${U.length} ujian`, isi: [...barisUjian(U), KARTU].join('\n'), ke: '/jadwal' })) : 0
   const ultah = orang.filter((o) => /^\d+$/.test(o.nim ?? '') && ultahBerikut(o.lahir!.slice(5), kini) === kini)
@@ -78,10 +78,12 @@ async function pagi(kini: string) {
     const baris = barisKumpul(k)
     return baris.length ? { judul: `Terakhir hari ini: ${hitung(0, 0, k)}`, isi: baris.join('\n'), ke: k.tugas.length ? '/tugas' : '/lab' } : null
   })
+  /* maskot orangnya, kalau sudah memilih */
+  const maskot = (a: number | null | undefined) => (a == null ? {} : { gambar: `/aset/avatar/${a}.webp` })
   const b = ultah.length ? await kabari('ultah', (id): Kabar | null => {
     const sendiri = ultah.find((o) => o.id === id)
-    if (sendiri) return { judul: `Selamat ulang tahun, ${sendiri.nama}!`, isi: 'Semoga harimu menyenangkan. Dari teman-teman A-SIX.', ke: '/ultah' }
-    return { judul: `${ultah.map((o) => o.nama).join(' dan ')} ulang tahun hari ini`, isi: 'Ketuk untuk kirim ucapan.', ke: '/ultah' }
+    if (sendiri) return { judul: `Selamat ulang tahun, ${sendiri.nama}!`, isi: 'Semoga harimu menyenangkan. Dari teman-teman A-SIX.', ke: '/ultah', ...maskot(sendiri.avatar) }
+    return { judul: `${ultah.map((o) => o.nama).join(' dan ')} ulang tahun hari ini`, isi: 'Ketuk untuk kirim ucapan.', ke: '/ultah', ...maskot(ultah[0]!.avatar) }
   }) : 0
   return u + a + b
 }

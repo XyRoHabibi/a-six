@@ -50,10 +50,10 @@ public class Kabar extends FirebaseMessagingService {
             .setColor(ContextCompat.getColor(this, R.color.ikon))
             .setContentTitle(judul)
             .setContentText(isi)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(isi))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(this, no, t, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        Rupa.pasang(this, b, p.getData());
         try {
             NotificationManagerCompat.from(this).notify(no, b.build());
         } catch (SecurityException ignored) {

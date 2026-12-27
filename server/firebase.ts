@@ -35,14 +35,14 @@ function tandaMasuk(k: Kunci): Promise<string> {
 }
 
 /** 'hilang' berarti aplikasinya sudah dihapus dari HP itu, jadi alamatnya boleh dibuang. */
-export async function kirimHp(fid: string, { judul, isi, ke }: { judul: string; isi: string; ke: string }): Promise<'ok' | 'hilang' | 'gagal'> {
+export async function kirimHp(fid: string, data: { judul: string; isi: string; ke: string; gambar: string; warna: string }): Promise<'ok' | 'hilang' | 'gagal'> {
   if (!kunci) return 'gagal'
   try {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${kunci.project_id}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await tandaMasuk(kunci)}`, 'content-type': 'application/json' },
       /* sengaja `data`, bukan `notification`: yang kedua saling menimpa selama HP-nya offline, jadi hanya kabar terakhir yang sampai */
-      body: JSON.stringify({ message: { fid, data: { judul, isi, ke }, android: { priority: 'HIGH', ttl: '43200s' } } }),
+      body: JSON.stringify({ message: { fid, data, android: { priority: 'HIGH', ttl: '43200s' } } }),
       signal: AbortSignal.timeout(5000),
     })
     if (r.ok) return 'ok'

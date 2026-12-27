@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { createECDH, createPublicKey, createVerify, randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
@@ -98,12 +99,19 @@ describe('aplikasi Android', () => {
     expect(kirim).toHaveLength(1)
     expect(kirim[0]).toMatchObject({
       url: 'https://fcm.googleapis.com/v1/projects/proyek-uji/messages:send', tanda: 'Bearer tanda-uji',
-      isi: { message: { fid, data: { isi: 'Bawa laptop.', ke: '/info' }, android: { priority: 'HIGH' } } },
+      isi: { message: { fid, data: { isi: 'Bawa laptop.', ke: '/info', gambar: '/aset/i-info.webp', warna: '#e07a3c' }, android: { priority: 'HIGH' } } },
     })
     expect(kirim[0]!.isi.message.notification).toBeUndefined()
     expect((await budi('POST', '/notifikasi/coba')).status).toBe(200)
     expect(kirim).toHaveLength(2)
     expect(masuk).toBe(1)
+  })
+  it('gambarnya mengikuti mata kuliahnya, dan semua gambarnya ada', async () => {
+    await keti('POST', '/info', { isi: 'Bawa modul.', penting: false, matkul: 'basis', tanggal: null })
+    expect(kirim.at(-1)!.isi.message.data).toMatchObject({ gambar: '/aset/matkul/basis.webp', warna: '#9eb0c0' })
+    const semua = [...readFileSync('server/notifikasi.ts', 'utf8').matchAll(/\['(i-\w+|senang)', '#[0-9a-f]{6}'\]/g)].map((m) => m[1])
+    expect(semua.length).toBeGreaterThan(8)
+    for (const g of semua) expect(existsSync(`public/aset/${g}.webp`)).toBe(true)
   })
   it('gangguan tidak membuang perangkatnya, aplikasi yang sudah dihapus dibuang', async () => {
     const diam = vi.spyOn(console, 'error').mockImplementation(() => {})
