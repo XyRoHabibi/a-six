@@ -1,0 +1,37 @@
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: {
+        name: 'A-SIX',
+        short_name: 'A-SIX',
+        description: 'Aplikasi kelas A6, Teknik Informatika UMI',
+        lang: 'id',
+        id: '/',
+        start_url: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#e3e7ea',
+        theme_color: '#e3e7ea',
+        icons: [
+          { src: '/ikon/ikon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/ikon/ikon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/ikon/penuh-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,webp}', 'assets/*-latin-{opsz,wght}-normal*.woff2'],
+        /* data kelas selalu diambil dari server, tidak pernah dari simpanan */
+        navigateFallbackDenylist: [/^\/api\//],
+        importScripts: ['/notif-sw.js'],
+        globIgnores: ['notif-sw.js'],
+      },
+    }),
+  ],
+  server: { port: Number(process.env.PORT_WEB ?? 5173), strictPort: true, proxy: { '/api': { target: `http://127.0.0.1:${process.env.PORT ?? 8788}`, changeOrigin: false } } },
+})

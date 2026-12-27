@@ -1,0 +1,20 @@
+# Database untuk pengembangan di laptop. Datanya tersimpan di volume a6-data.
+name: a-six
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: a6
+      POSTGRES_PASSWORD: ${DB_SANDI:?isi DB_SANDI di .env}
+      POSTGRES_DB: a6
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - a6-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U a6"]
+      interval: 2s
+      retries: 20
+volumes:
+  a6-data:

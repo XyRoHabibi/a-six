@@ -1,0 +1,35 @@
+/* Garis ikon dan latar sirkuit dari prototipe versi 9. */
+export const IKON = {
+  kanan: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  kembali: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  beranda: '<path d="M4 10.800L12 4l8 6.800V20h-5.500v-5.500h-5V20H4z"/>',
+  jadwal: '<rect x="4" y="5.500" width="16" height="15" rx="3"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>',
+  lab: '<path d="M10 3.500v6L5 18.300c-.8 1.400.1 2.700 1.500 2.700h11c1.400 0 2.300-1.300 1.500-2.700l-5-8.800v-6M8.500 3.500h7M7.500 15h9"/>',
+  cari: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>',
+  kurang: '<path d="M5 12h14"/>',
+  bel: '<path d="M6 16.500V11a6 6 0 0112 0v5.500l1.500 2h-15zM10 21h4"/>',
+  centang: '<path d="M5.500 12.500l4.300 4.300 8.700-9.300"/>',
+  klip: '<path d="M19 11.500l-7.300 7.300a4.600 4.600 0 01-6.500-6.500l7.800-7.800a3.100 3.100 0 014.400 4.400l-7.700 7.700a1.500 1.500 0 01-2.200-2.200l6.900-6.900"/>',
+  tugas: '<rect x="5" y="4.500" width="14" height="16" rx="3"/><path d="M9 4.500V3h6v1.500M8.800 13l2.300 2.300 4.200-4.600"/>',
+  orang: '<circle cx="9" cy="8" r="3.6"/><path d="M2.500 20c.4-4 3-6 6.500-6s6.100 2 6.500 6M15.500 4.800a3.600 3.600 0 010 6.400M18 14.600c2 .8 3.200 2.600 3.500 5.400"/>',
+  setelan: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.800"/><circle cx="8" cy="17" r="2.800"/>',
+  profil: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c0-4 3-6 7.500-6s7.500 2 7.500 6"/>',
+  hapus: '<path d="M6 6l12 12M18 6L6 18"/>',
+  titik: '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3"/>',
+  sampah: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 11v5M13.500 11v5"/>',
+  naik: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  tambah: '<path d="M12 5v14M5 12h14"/>',
+  web: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c2.600 2.400 3.700 5.300 3.700 8.500s-1.100 6.100-3.700 8.500c-2.600-2.400-3.700-5.300-3.700-8.500s1.100-6.100 3.700-8.500z"/>',
+  github: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
+  linkedin: '<rect x="3.500" y="8" width="17" height="12" rx="3"/><path d="M8.500 8V6a2 2 0 012-2h3a2 2 0 012 2v2M3.500 13h17"/>',
+  instagram: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.700"/><path d="M16.700 7.300h.01"/>',
+  lain: '<path d="M10 14a4 4 0 005.700 0l3-3A4 4 0 0013 5.300l-1 1M14 10a4 4 0 00-5.700 0l-3 3A4 4 0 0011 18.700l1-1"/>',
+} as const
+
+export const SIRKUIT = {
+  struktur: '<path d="M400 250H330L292 212V120"/><circle cx="292" cy="108" r="12"/><path d="M400 290H312L262 240V178"/><circle cx="262" cy="166" r="12"/><path d="M400 330H290L232 272V236"/><circle cx="232" cy="224" r="12"/><path d="M0 352H96L128 384V400"/><path d="M0 318H112L160 366V400"/>',
+  basis: '<path d="M400 120H352L318 154V210"/><circle cx="318" cy="222" r="12"/><path d="M400 160H376L350 186V262"/><circle cx="350" cy="274" r="12"/><path d="M400 330H250L214 366V400"/><path d="M0 300H70L104 334V400"/><path d="M0 336H54L76 358V400"/>',
+  aljabar: '<path d="M400 200H340L300 160V96"/><circle cx="300" cy="84" r="12"/><path d="M400 236H326L268 178V140"/><circle cx="268" cy="128" r="12"/><path d="M400 350H300L268 382V400"/><path d="M0 290H84L128 334H172"/><circle cx="184" cy="334" r="12"/><path d="M0 326H70L108 364H140"/><circle cx="152" cy="364" r="12"/>',
+  diskrit: '<path d="M400 170H356L316 210H270"/><circle cx="258" cy="210" r="12"/><path d="M400 206H372L332 246H292"/><circle cx="280" cy="246" r="12"/><path d="M400 362H280L246 396V400"/><path d="M0 330H100L140 370V400"/><path d="M60 0V60L96 96V130"/><circle cx="96" cy="142" r="12"/>',
+  orkom: '<path d="M400 150H350L310 110V60"/><circle cx="310" cy="48" r="12"/><path d="M400 186H336L276 126V100"/><circle cx="276" cy="88" r="12"/><path d="M400 222H322L250 150"/><circle cx="242" cy="142" r="12"/><path d="M0 344H120L160 384V400"/><path d="M0 308H132L196 372V400"/>',
+} as const
