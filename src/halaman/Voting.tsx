@@ -6,6 +6,7 @@ import { Avatar, Hapus, Ikon, Kepala, Kosong, Lembar, Sakelar, Salah } from '../
 import { draf } from '../bagian/draf.ts'
 import { namaPenulis } from '../bagian/info.tsx'
 import { useKini, type Kini } from '../bagian/kuliah.tsx'
+import { JAM_BATAS, PilihJam, PilihTanggal } from '../bagian/Pilih.tsx'
 import { gabung } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { batasVoting, sudahTutup } from '../bagian/voting.ts'
@@ -203,8 +204,8 @@ function Buat({ kini, tutup }: { kini: Kini; tutup: () => void }) {
         ))}
         {s.pilihan.length < MAKS_PILIHAN && <button type="button" className="lu" onClick={() => ganti({ pilihan: [...s.pilihan, ''] })}><Ikon n="tambah" />Tambah pilihan</button>}
         <div className="wk">
-          <div><label htmlFor="vw">Ditutup tanggal</label><input id="vw" type="date" min={kini.tanggal} value={s.tanggal} onChange={(e) => ganti({ tanggal: e.target.value })} /></div>
-          <div><label htmlFor="vj">Jam</label><input id="vj" type="time" value={s.jam} onChange={(e) => ganti({ jam: e.target.value })} /></div>
+          <div><label htmlFor="vw">Ditutup tanggal</label><PilihTanggal id="vw" judul="Ditutup tanggal" min={kini.tanggal} nilai={s.tanggal} ubah={(tanggal) => ganti({ tanggal })} /></div>
+          <div><label htmlFor="vj">Jam</label><PilihJam id="vj" judul="Jam ditutup" cepat={JAM_BATAS} nilai={s.jam} ubah={(jam) => ganti({ jam })} /></div>
         </div>
         <div className="vsw">
           <Sakelar nyala={s.banyak} ubah={(banyak) => ganti({ banyak })}>Boleh pilih lebih dari satu</Sakelar>

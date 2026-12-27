@@ -9,7 +9,7 @@ import { PilihBerkas, tulisUkuran, useUnggah, type Lampiran } from './berkas.tsx
 import { Hapus, Ikon, Lembar, Salah, Teks } from './dasar.tsx'
 import { draf } from './draf.ts'
 import { namaPenulis } from './info.tsx'
-import { OpsiMatkul, useKini } from './kuliah.tsx'
+import { PilihMatkul, useKini } from './kuliah.tsx'
 import { pesan } from './pesan.ts'
 
 const JENIS: Record<string, string> = { pdf: 'PDF', ppt: 'PPT', pptx: 'PPT', doc: 'DOC', docx: 'DOC', xls: 'XLS', xlsx: 'XLS', csv: 'XLS', zip: 'ZIP', rar: 'ZIP', png: 'IMG', jpg: 'IMG', jpeg: 'IMG', webp: 'IMG', gif: 'IMG' }
@@ -109,11 +109,7 @@ export function TulisMateri({ m, matkul, tutup }: { m?: Materi; matkul?: Matkul;
         <label htmlFor="mj">Judul</label>
         <input id="mj" autoComplete="off" maxLength={70} placeholder="Misalnya: Slide pertemuan 6" value={s.judul} onChange={(e) => ganti({ judul: e.target.value })} />
         <label htmlFor="mk">Mata kuliah</label>
-        <select id="mk" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as IsiMateri['matkul'] })}>
-          <option value="">Pilih mata kuliah</option>
-          <OpsiMatkul terpilih={s.matkul} />
-          <option value="umum">Tanpa mata kuliah</option>
-        </select>
+        <PilihMatkul umum id="mk" nilai={s.matkul} ubah={(matkul) => ganti({ matkul })} />
         <p className="la">File</p>
         <PilihBerkas berkas={s.berkas} ganti={gantiBerkas} naik={naik} pilih={pilih} />
         <label htmlFor="mu" className="la">Tautan <span className="m">(kalau ada)</span></label>

@@ -4,7 +4,8 @@ import { ALASAN, isianAbsen, isianAturanAbsen, MATKUL, NAMA_ALASAN, pengurus, ty
 import { HARI, hariKe, tambahHari, tulisHari } from '../../bersama/waktu.ts'
 import { aturanUntuk, hitungAbsen, tulisAturan, tulisSisa } from '../bagian/absen.ts'
 import { Hapus, Hitung, Ikon, Kepala, Lembar, Salah } from '../bagian/dasar.tsx'
-import { OpsiMatkul, useKini, useMatkul } from '../bagian/kuliah.tsx'
+import { PilihMatkul, useKini, useMatkul } from '../bagian/kuliah.tsx'
+import { PilihTanggal } from '../bagian/Pilih.tsx'
 import { gabung } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qAbsen, qJadwal, qSaya, type Absen as Data } from '../data.ts'
@@ -126,12 +127,9 @@ function Catat({ awal, k, data, tutup }: { awal?: Catatan; k: Matkul | ''; data:
     <Lembar judul={awal ? 'Ubah catatan' : 'Catat tidak hadir'} tutup={tutup}>
       <form className="isi" noValidate onSubmit={(e) => { e.preventDefault(); simpan.mutate() }}>
         <label htmlFor="ak">Mata kuliah</label>
-        <select id="ak" value={s.matkul} onChange={(e) => { const m = e.target.value as Matkul | ''; ganti({ matkul: m, ...(diganti ? {} : { tanggal: terakhir(m) }) }) }}>
-          <option value="">Pilih mata kuliah</option>
-          <OpsiMatkul terpilih={s.matkul} />
-        </select>
+        <PilihMatkul id="ak" nilai={s.matkul} ubah={(m) => ganti({ matkul: m, ...(diganti ? {} : { tanggal: terakhir(m) }) })} />
         <label htmlFor="aw">Tanggal</label>
-        <input id="aw" type="date" max={kini.tanggal} value={s.tanggal} onChange={(e) => { setDiganti(true); ganti({ tanggal: e.target.value }) }} />
+        <PilihTanggal id="aw" judul="Tanggal" maks={kini.tanggal} nilai={s.tanggal} ubah={(tanggal) => { setDiganti(true); ganti({ tanggal }) }} />
         {s.matkul && s.tanggal && h.length > 0 && !h.includes(hariKe(s.tanggal)) && <p className="m s bwh-isian">{nama(s.matkul)} biasanya hari {gabung(h.map((x) => HARI[x]!))}. Abaikan kalau ini kuliah pengganti.</p>}
         <p className="la">Alasan</p>
         <div className="cp" role="group" aria-label="Alasan">

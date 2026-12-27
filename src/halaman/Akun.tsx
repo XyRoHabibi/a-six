@@ -3,6 +3,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useSearch } from '@tanstack/react-router'
 import { NAMA_PERAN, PERAN, type Peran } from '../../bersama/aturan.ts'
 import { Avatar, Ikon, Kepala, Lembar, Salah } from '../bagian/dasar.tsx'
+import { Pilihan } from '../bagian/Pilih.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qAkun, qSandiKelas, qSaya, type Akun as A } from '../data.ts'
 import { api, minta } from '../klien.ts'
@@ -63,6 +64,7 @@ export function Akun() {
 export function DataAkun({ a, tutup, dibuat }: { a?: A; tutup: () => void; dibuat?: (id: string) => void }) {
   const { data: saya } = useSuspenseQuery(qSaya)
   const [aktif, setAktif] = useState(a?.aktif ?? true)
+  const [peran, setPeran] = useState<Peran>(a?.peran ?? 'anggota')
   const m = useMutation({
     mutationFn: async (d: { nama: string; panggilan: string; nim: string; peran: Peran }) => {
       if (!a) return (await minta(api.akun.$post({ json: d }))).id
@@ -81,7 +83,7 @@ export function DataAkun({ a, tutup, dibuat }: { a?: A; tutup: () => void; dibua
     e.preventDefault()
     const f = new FormData(e.currentTarget)
     const v = (k: string) => String(f.get(k) ?? '')
-    if (!m.isPending) m.mutate({ nama: v('nama'), panggilan: v('panggilan'), nim: v('nim'), peran: v('peran') as Peran })
+    if (!m.isPending) m.mutate({ nama: v('nama'), panggilan: v('panggilan'), nim: v('nim'), peran })
   }
   return (
     <Lembar judul={a?.nama ?? 'Tambah anggota'} tutup={tutup}>
@@ -98,9 +100,7 @@ export function DataAkun({ a, tutup, dibuat }: { a?: A; tutup: () => void; dibua
           </>
         )}
         <label htmlFor="peran">Peran</label>
-        <select id="peran" name="peran" defaultValue={a?.peran ?? 'anggota'}>
-          {[...PERAN].reverse().map((p) => <option key={p} value={p}>{NAMA_PERAN[p]}</option>)}
-        </select>
+        <Pilihan id="peran" judul="Peran" nilai={peran} ubah={setPeran} opsi={[...PERAN].reverse().map((v) => ({ v, n: NAMA_PERAN[v] }))} />
         {a && (
           <button type="button" className="sk" role="switch" aria-checked={aktif} onClick={() => setAktif(!aktif)} style={{ marginTop: 8 }}>
             Akun aktif<i />

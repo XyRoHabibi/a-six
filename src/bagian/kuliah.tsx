@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { Pilihan, type Opsi } from './Pilih.tsx'
 import { JENIS_UJIAN, gambarMatkul, MATKUL, matkulAktif, punyaLab, type Matkul } from '../../bersama/aturan.ts'
 import { HARI, hariKe, namaBulan, selisihHari, tambahHari, tulisHari, tulisJam, wita } from '../../bersama/waktu.ts'
 import { qJadwal, type Info, type Jadwal, type Kuliah, type Ujian } from '../data.ts'
@@ -31,11 +32,15 @@ export const matkulDi = (j: Jadwal) => {
   return { semester: j.semester, aktif, lab: aktif.filter(punyaLab) }
 }
 export const useMatkul = () => matkulDi(useSuspenseQuery(qJadwal).data)
-/** Isi pilihan mata kuliah di formulir; yang sudah terpilih tetap ada walaupun dari semester lalu. */
-export function OpsiMatkul({ terpilih }: { terpilih: Matkul | 'umum' | '' }) {
+export const opsiMatkul = (k: Matkul) => ({ v: k, n: MATKUL[k].pendek, depan: <span className={`ad th ${MATKUL[k].gaya}`}><img src={gambarMatkul(k)} alt="" /></span> })
+/** Pilihan mata kuliah di formulir; yang sudah terpilih tetap ada walaupun dari semester lalu. `umum` menambah "Tanpa mata kuliah". */
+export function PilihMatkul<T extends Matkul | 'umum' | ''>({ id, nilai, ubah, umum }: { id: string; nilai: T; ubah: (v: T) => void; umum?: boolean }) {
   const { aktif } = useMatkul()
-  const lama = terpilih && terpilih !== 'umum' && !aktif.includes(terpilih) ? [terpilih] : []
-  return [...aktif, ...lama].map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)
+  const k = nilai as Matkul | 'umum' | ''
+  const lama = k && k !== 'umum' && !aktif.includes(k) ? [k] : []
+  const opsi: Opsi<string>[] = [...aktif, ...lama].map(opsiMatkul)
+  if (umum) opsi.push({ v: 'umum', n: 'Tanpa mata kuliah', depan: <span className="ad th umum"><img src="/aset/i-tugas.webp" alt="" /></span> })
+  return <Pilihan id={id} judul="Mata kuliah" kosong="Pilih mata kuliah" nilai={nilai as string} ubah={(v) => ubah(v as T)} opsi={opsi} />
 }
 
 export const jam = (k: { mulai: number; selesai: number }) => `${tulisJam(k.mulai)}–${tulisJam(k.selesai)}`

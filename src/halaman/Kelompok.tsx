@@ -5,7 +5,7 @@ import { isianKelompok, MAKS_KELOMPOK, MATKUL, pengurus, type Matkul } from '../
 import { Avatar, Hitung, Ikon, Kepala, Kosong, Lembar, Salah } from '../bagian/dasar.tsx'
 import { draf } from '../bagian/draf.ts'
 import { namaPenulis } from '../bagian/info.tsx'
-import { OpsiMatkul } from '../bagian/kuliah.tsx'
+import { PilihMatkul } from '../bagian/kuliah.tsx'
 import { gabung } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qAnggota, qKelompok, qSaya, type Pembagian, type Teman } from '../data.ts'
@@ -197,11 +197,7 @@ export function BagiKelompok() {
       <label htmlFor="kn">Untuk tugas atau kegiatan</label>
       <input id="kn" maxLength={50} autoComplete="off" placeholder="Misalnya: Makalah ERD" value={d.nama} onChange={(e) => ganti({ nama: e.target.value })} />
       <label htmlFor="kk">Mata kuliah</label>
-      <select id="kk" value={d.matkul} onChange={(e) => ganti({ matkul: e.target.value as IsiKelompok['matkul'] })}>
-        <option value="">Pilih mata kuliah</option>
-        <OpsiMatkul terpilih={d.matkul} />
-        <option value="umum">Tanpa mata kuliah</option>
-      </select>
+      <PilihMatkul umum id="kk" nilai={d.matkul} ubah={(matkul) => ganti({ matkul })} />
       <p className="la">Jumlah kelompok</p>
       <Hitung nilai={n} min={2} maks={MAKS_KELOMPOK} ubah={(b) => ganti({ kelompok: b > n ? [...g, ...kosong(1)] : g.slice(0, b) })} />
       <p className="m s bwh-isian">{kelas.length} orang, jadi {kelas.length % n ? `${rata} sampai ${rata + 1}` : rata} orang per kelompok.</p>

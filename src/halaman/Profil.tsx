@@ -3,6 +3,7 @@ import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { FOKUS, INFO_TAUTAN, JENIS_TAUTAN, MAKS_FOKUS, MAKS_TAUTAN, MIN_SANDI, type JenisTautan } from '../../bersama/aturan.ts'
 import { Ikon, IsianSandi, Lembar, Salah } from '../bagian/dasar.tsx'
+import { Pilihan, PilihTanggal } from '../bagian/Pilih.tsx'
 import { IsiProfil } from '../bagian/IsiProfil.tsx'
 import { BarisNotif, putuskanNotif, sambungNotif } from '../bagian/notif.tsx'
 import { hapusObrolan } from '../bagian/obrolan.ts'
@@ -131,7 +132,7 @@ function UbahProfil({ k, setK, tutup, selesai }: { k: Konsep; setK: (k: Konsep) 
         <label htmlFor="tentang">Tentang</label>
         <textarea id="tentang" rows={3} maxLength={300} placeholder="Misalnya: suka bikin web, lagi belajar basis data" value={k.tentang} onChange={(e) => ubah({ tentang: e.target.value })} />
         <label htmlFor="lahir" className="la">Tanggal lahir</label>
-        <input id="lahir" type="date" min="1970-01-01" max="2015-12-31" autoComplete="bday" value={k.lahir} onChange={(e) => ubah({ lahir: e.target.value })} />
+        <PilihTanggal lahir bolehKosong id="lahir" judul="Tanggal lahir" min="1970-01-01" maks="2015-12-31" nilai={k.lahir} ubah={(lahir) => ubah({ lahir })} />
         <p className="m s" style={{ marginTop: 7 }}>Untuk fitur ulang tahun. Teman hanya melihat tanggal dan bulannya.</p>
         <p className="la">Fokus <span className="m">(paling banyak {MAKS_FOKUS})</span></p>
         <div className="cp">
@@ -148,9 +149,7 @@ function UbahProfil({ k, setK, tutup, selesai }: { k: Konsep; setK: (k: Konsep) 
         {k.tautan.map((t, i) => (
           <div className="lt0" key={i}>
             <label className="vh" htmlFor={'jenis' + i}>Jenis tautan {i + 1}</label>
-            <select id={'jenis' + i} value={t.jenis} onChange={(e) => ubahTautan(i, { jenis: e.target.value as JenisTautan })}>
-              {JENIS_TAUTAN.map((j) => <option key={j} value={j}>{INFO_TAUTAN[j].nama}</option>)}
-            </select>
+            <Pilihan id={'jenis' + i} judul={`Jenis tautan ${i + 1}`} nilai={t.jenis} ubah={(jenis) => ubahTautan(i, { jenis })} opsi={JENIS_TAUTAN.map((v) => ({ v, n: INFO_TAUTAN[v].nama, depan: <Ikon n={v} /> }))} />
             <button type="button" onClick={() => ubah({ tautan: k.tautan.filter((_, j) => j !== i) })} aria-label={`Hapus tautan ${i + 1}`}><Ikon n="hapus" /></button>
             <label className="vh" htmlFor={'url' + i}>Alamat {INFO_TAUTAN[t.jenis].nama}</label>
             <input id={'url' + i} inputMode="url" autoCapitalize="off" autoComplete="off" spellCheck={false} maxLength={200} placeholder={INFO_TAUTAN[t.jenis].contoh} value={t.url} onChange={(e) => ubahTautan(i, { url: e.target.value })} />

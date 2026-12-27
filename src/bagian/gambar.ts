@@ -1,6 +1,10 @@
 /* Garis ikon dan latar sirkuit dari prototipe versi 9. */
 export const IKON = {
   kanan: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  bawah: '<path d="M6 9.500l6 6 6-6"/>',
+  kiri: '<path d="M14.500 6l-6 6 6 6"/>',
+  maju: '<path d="M9.500 6l6 6-6 6"/>',
+  jam: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.200V12l3.200 2"/>',
   kembali: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   beranda: '<path d="M4 10.800L12 4l8 6.800V20h-5.500v-5.500h-5V20H4z"/>',
   jadwal: '<rect x="4" y="5.500" width="16" height="15" rx="3"/><path d="M4 10.500h16M8.500 3v4M15.500 3v4"/>',

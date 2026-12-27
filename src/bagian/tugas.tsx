@@ -8,7 +8,8 @@ import { api, minta } from '../klien.ts'
 import { PilihBerkas, tulisUkuran, useUnggah, type Lampiran } from './berkas.tsx'
 import { Hapus, Ikon, Lembar, Salah, Teks } from './dasar.tsx'
 import { draf } from './draf.ts'
-import { OpsiMatkul, useKini, type Kini } from './kuliah.tsx'
+import { PilihMatkul, useKini, type Kini } from './kuliah.tsx'
+import { JAM_BATAS, PilihJam, PilihTanggal } from './Pilih.tsx'
 import { pesan } from './pesan.ts'
 
 const namaMatkul = (k: Matkul | null) => (k ? MATKUL[k].pendek : 'Tanpa mata kuliah')
@@ -157,14 +158,10 @@ export function TulisTugas({ t, matkul, tutup }: { t?: Tugas; matkul?: Matkul; t
         <label htmlFor="tugas-nama">Nama tugas</label>
         <input id="tugas-nama" autoComplete="off" maxLength={60} placeholder="Misalnya: Latihan soal graf" value={s.nama} onChange={(e) => ganti({ nama: e.target.value })} />
         <label htmlFor="tugas-matkul">Mata kuliah</label>
-        <select id="tugas-matkul" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as IsiTugas['matkul'] })}>
-          <option value="">Pilih mata kuliah</option>
-          <OpsiMatkul terpilih={s.matkul} />
-          <option value="umum">Tanpa mata kuliah</option>
-        </select>
+        <PilihMatkul umum id="tugas-matkul" nilai={s.matkul} ubah={(matkul) => ganti({ matkul })} />
         <div className="wk">
-          <div><label htmlFor="tugas-tanggal">Batas kumpul</label><input id="tugas-tanggal" type="date" min={kini.tanggal} value={s.tanggal} onChange={(e) => ganti({ tanggal: e.target.value })} /></div>
-          <div><label htmlFor="tugas-jam">Jam</label><input id="tugas-jam" type="time" value={s.jam} onChange={(e) => ganti({ jam: e.target.value })} /></div>
+          <div><label htmlFor="tugas-tanggal">Batas kumpul</label><PilihTanggal id="tugas-tanggal" judul="Batas kumpul" min={kini.tanggal} nilai={s.tanggal} ubah={(tanggal) => ganti({ tanggal })} /></div>
+          <div><label htmlFor="tugas-jam">Jam</label><PilihJam id="tugas-jam" judul="Jam batas kumpul" cepat={JAM_BATAS} nilai={s.jam} ubah={(jam) => ganti({ jam })} /></div>
         </div>
         <label htmlFor="td" className="la">Deskripsi <span className="m">(boleh kosong)</span></label>
         <textarea id="td" rows={3} maxLength={2000} placeholder="Cara mengerjakan, format file, atau tempat mengumpulkan" value={s.deskripsi} onChange={(e) => ganti({ deskripsi: e.target.value })} />

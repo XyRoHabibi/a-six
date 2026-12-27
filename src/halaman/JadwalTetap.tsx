@@ -5,7 +5,8 @@ import { isianKuliah, isianUjian, JENIS_UJIAN, jumlahSks, kodeSemester, gambarMa
 import { bacaJam, HARI, tulisHari, tulisJam } from '../../bersama/waktu.ts'
 import { Hapus, Ikon, Kepala, Lembar, Sakelar, Salah, Sirkuit } from '../bagian/dasar.tsx'
 import { TulisInfo } from '../bagian/info.tsx'
-import { jam, namaUjian, OpsiMatkul, tempat, useMatkul } from '../bagian/kuliah.tsx'
+import { jam, namaUjian, PilihMatkul, tempat, useMatkul } from '../bagian/kuliah.tsx'
+import { JAM_KULIAH, jamSelesai, Pilihan, PilihJam, PilihTanggal } from '../bagian/Pilih.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qJadwal, qLab, qSaya, type Kuliah, type Ujian } from '../data.ts'
 import { api, minta } from '../klien.ts'
@@ -162,13 +163,10 @@ function UbahKuliah({ matkul, awal, dosen, lagi, tutup }: { matkul: Matkul; awal
     <Lembar judul={MATKUL[matkul].pendek} tutup={tutup}>
       <form className="isi" noValidate onSubmit={(e) => { e.preventDefault(); simpan.mutate() }}>
         <label htmlFor="jh">Hari</label>
-        <select id="jh" value={s.hari} onChange={(e) => ganti({ hari: e.target.value })}>
-          <option value="">Pilih hari</option>
-          {HARI.map((h, i) => <option key={h} value={i}>{h}</option>)}
-        </select>
+        <Pilihan id="jh" judul="Hari" kosong="Pilih hari" nilai={s.hari} ubah={(hari) => ganti({ hari })} opsi={HARI.map((n, i) => ({ v: String(i), n }))} />
         <div className="wk w2">
-          <div><label htmlFor="ja">Mulai</label><input id="ja" type="time" value={s.mulai} onChange={(e) => ganti({ mulai: e.target.value })} /></div>
-          <div><label htmlFor="jb">Selesai</label><input id="jb" type="time" value={s.selesai} onChange={(e) => ganti({ selesai: e.target.value })} /></div>
+          <div><label htmlFor="ja">Mulai</label><PilihJam id="ja" judul="Jam mulai" cepat={JAM_KULIAH} nilai={s.mulai} ubah={(mulai) => ganti({ mulai })} /></div>
+          <div><label htmlFor="jb">Selesai</label><PilihJam id="jb" judul="Jam selesai" cepat={jamSelesai(s.mulai)} nilai={s.selesai} ubah={(selesai) => ganti({ selesai })} /></div>
         </div>
         {!s.online && (
           <>
@@ -212,15 +210,12 @@ function UbahUjian({ awal, tutup }: { awal?: Ujian; tutup: () => void }) {
           {(Object.keys(JENIS_UJIAN) as JenisUjian[]).map((j) => <button key={j} type="button" aria-pressed={s.jenis === j} onClick={() => ganti({ jenis: j })}>{JENIS_UJIAN[j]}</button>)}
         </div>
         <label htmlFor="um">Mata kuliah</label>
-        <select id="um" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as Matkul })}>
-          <option value="">Pilih mata kuliah</option>
-          <OpsiMatkul terpilih={s.matkul} />
-        </select>
+        <PilihMatkul id="um" nilai={s.matkul} ubah={(matkul) => ganti({ matkul })} />
         <label htmlFor="ut" className="la">Tanggal</label>
-        <input id="ut" type="date" value={s.tanggal} onChange={(e) => ganti({ tanggal: e.target.value })} />
+        <PilihTanggal id="ut" judul="Tanggal ujian" nilai={s.tanggal} ubah={(tanggal) => ganti({ tanggal })} />
         <div className="wk w2">
-          <div><label htmlFor="ua">Mulai</label><input id="ua" type="time" value={s.mulai} onChange={(e) => ganti({ mulai: e.target.value })} /></div>
-          <div><label htmlFor="ub">Selesai</label><input id="ub" type="time" value={s.selesai} onChange={(e) => ganti({ selesai: e.target.value })} /></div>
+          <div><label htmlFor="ua">Mulai</label><PilihJam id="ua" judul="Jam mulai" cepat={JAM_KULIAH} nilai={s.mulai} ubah={(mulai) => ganti({ mulai })} /></div>
+          <div><label htmlFor="ub">Selesai</label><PilihJam id="ub" judul="Jam selesai" cepat={jamSelesai(s.mulai)} nilai={s.selesai} ubah={(selesai) => ganti({ selesai })} /></div>
         </div>
         <label htmlFor="ur" className="la">Ruangan</label>
         <input id="ur" maxLength={40} autoComplete="off" placeholder="Misalnya: U3_04" value={s.ruang} onChange={(e) => ganti({ ruang: e.target.value })} />

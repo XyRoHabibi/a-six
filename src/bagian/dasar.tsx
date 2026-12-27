@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useBlocker, useRouter } from '@tanstack/react-router'
 import { IKON, SIRKUIT } from './gambar.ts'
 import { hapusPesan } from './pesan.ts'
+import { jagaLembar, lepasPenjaga, pakaiPenjaga } from './riwayat.ts'
 
 export const Ikon = ({ n }: { n: keyof typeof IKON }) => (
   <svg className="i" viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IKON[n] }} />
@@ -58,28 +59,44 @@ export function Kepala({ judul, ke }: { judul: ReactNode; ke: string }) {
   )
 }
 
-/** Lembar dari bawah layar. Tombol kembali di HP menutup lembarnya, bukan pindah halaman. */
+/* lembar yang sedang terbuka, yang paling atas di urutan terakhir */
+const tumpukan: { bagian: HTMLElement; tutup: () => void }[] = []
+/** Hanya lembar paling atas yang bisa disentuh. */
+const aturInert = () => {
+  document.getElementById('akar')!.inert = tumpukan.length > 0
+  tumpukan.forEach((l, i) => { l.bagian.inert = i < tumpukan.length - 1 })
+}
+
+/** Lembar dari bawah layar, boleh dibuka di atas lembar lain. Tombol kembali di HP menutup lembarnya, bukan pindah halaman. */
 export function Lembar({ judul, tutup, children }: { judul: string; tutup: () => void; children: ReactNode }) {
   const x = useRef<HTMLButtonElement>(null)
+  const bagian = useRef<HTMLElement>(null)
+  const riwayat = useRouter().history
   const tutupKini = useRef(tutup)
   tutupKini.current = tutup
   useBlocker({
-    shouldBlockFn: () => {
-      tutupKini.current()
-      return true
+    shouldBlockFn: ({ action }) => {
+      const satu = tumpukan.length === 1
+      tumpukan.at(-1)?.tutup()
+      return !(satu && action === 'BACK' && pakaiPenjaga())
     },
     enableBeforeUnload: false,
   })
   useEffect(() => {
-    const latar = document.getElementById('akar')!
     const semula = document.activeElement as HTMLElement | null
-    latar.inert = true
+    const ini = { bagian: bagian.current!, tutup: () => tutupKini.current() }
+    tumpukan.push(ini)
+    jagaLembar(riwayat)
+    aturInert()
     hapusPesan()
     x.current?.focus({ preventScroll: true })
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && tutupKini.current()
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && tumpukan.at(-1) === ini && ini.tutup()
     addEventListener('keydown', esc)
     return () => {
-      latar.inert = false
+      tumpukan.splice(tumpukan.indexOf(ini), 1)
+      aturInert()
+      /* ditunda, karena lembar lain bisa langsung menggantikannya */
+      setTimeout(() => { if (!tumpukan.length) lepasPenjaga(riwayat) })
       removeEventListener('keydown', esc)
       semula?.focus({ preventScroll: true })
     }
@@ -87,7 +104,7 @@ export function Lembar({ judul, tutup, children }: { judul: string; tutup: () =>
   return createPortal(
     <>
       <div className="tirai" onClick={tutup} />
-      <section className="sheet" role="dialog" aria-modal="true" aria-label={judul}>
+      <section className="sheet" ref={bagian} role="dialog" aria-modal="true" aria-label={judul}>
         <header>
           <h2>{judul}</h2>
           <button className="x" ref={x} onClick={tutup} aria-label="Tutup">

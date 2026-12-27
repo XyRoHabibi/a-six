@@ -8,7 +8,8 @@ import { kueri, qInfo, qJadwal, type Info } from '../data.ts'
 import { api, minta } from '../klien.ts'
 import { Hapus, Ikon, Lembar, Sakelar, Salah } from './dasar.tsx'
 import { draf } from './draf.ts'
-import { diHari, namaUjian, useKini, type Kini } from './kuliah.tsx'
+import { diHari, namaUjian, opsiMatkul, useKini, type Kini } from './kuliah.tsx'
+import { Pilihan, type Opsi } from './Pilih.tsx'
 import { pesan } from './pesan.ts'
 
 type Penulis = { nama: string; peran: Peran } | null
@@ -45,13 +46,15 @@ export function TulisInfo({ i, tutup }: { i?: Info; tutup: () => void }) {
   const [untuk, setUntuk] = useState(i?.matkul && i.tanggal ? `${i.matkul}|${i.tanggal}` : '')
   const [salah, setSalah] = useState('')
   /* kuliah dua minggu ke depan; pilihan lama tetap ada walaupun tanggalnya sudah lewat */
-  const pilihan = new Map<string, string>()
-  if (i?.matkul && i.tanggal) pilihan.set(`${i.matkul}|${i.tanggal}`, tentang(i)!)
+  const pilihan = new Map<string, Opsi<string>>()
+  const taruh = (k: Matkul, t: string, ket: string, n = MATKUL[k].pendek) => pilihan.set(`${k}|${t}`, { ...opsiMatkul(k), v: `${k}|${t}`, n, ket })
+  if (i?.matkul && i.tanggal) taruh(i.matkul, i.tanggal, tulisHari(i.tanggal))
   if (jadwal)
     for (let n = 0; n < 14; n++) {
       const t = tambahHari(kini.tanggal, n)
-      for (const u of jadwal.ujian) if (u.tanggal === t) pilihan.set(`${u.matkul}|${t}`, `${namaUjian(u)}, ${n < 2 ? sebutHari(t, kini.tanggal) : tulisHari(t)}`)
-      for (const k of diHari(jadwal, t)) if (!pilihan.has(`${k.matkul}|${t}`)) pilihan.set(`${k.matkul}|${t}`, `${MATKUL[k.matkul].pendek}, ${n < 2 ? sebutHari(t, kini.tanggal) : tulisHari(t)}`)
+      const ket = n < 2 ? sebutHari(t, kini.tanggal) : tulisHari(t)
+      for (const u of jadwal.ujian) if (u.tanggal === t) taruh(u.matkul, t, ket, namaUjian(u))
+      for (const k of diHari(jadwal, t)) if (!pilihan.has(`${k.matkul}|${t}`)) taruh(k.matkul, t, ket)
     }
   const beres = async (kata: string) => {
     if (!i) draf.info = ''
@@ -83,10 +86,7 @@ export function TulisInfo({ i, tutup }: { i?: Info; tutup: () => void }) {
         {pilihan.size > 0 && (
           <>
             <label htmlFor="untuk-info" className="la">Tentang kuliah atau ujian</label>
-            <select id="untuk-info" value={untuk} onChange={(e) => setUntuk(e.target.value)}>
-              <option value="">Bukan tentang satu kuliah</option>
-              {[...pilihan].map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-            </select>
+            <Pilihan id="untuk-info" judul="Tentang kuliah atau ujian" nilai={untuk} ubah={setUntuk} opsi={[{ v: '', n: 'Bukan tentang satu kuliah' }, ...pilihan.values()]} />
             {untuk && <p className="m s bwh-isian">Info ini juga tampil di jadwal hari itu.</p>}
           </>
         )}

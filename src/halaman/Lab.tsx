@@ -4,7 +4,8 @@ import { isianModul, gambarMatkul, MATKUL, pengurus, STATUS_LAB, STATUS_LAB_PEND
 import { tulisJam, wita } from '../../bersama/waktu.ts'
 import { Hapus, Hitung, Ikon, Kepala, Lembar, Salah, Sirkuit } from '../bagian/dasar.tsx'
 import { Lonceng } from '../bagian/info.tsx'
-import { useMatkul } from '../bagian/kuliah.tsx'
+import { opsiMatkul, useMatkul } from '../bagian/kuliah.tsx'
+import { JAM_BATAS, Pilihan, PilihJam, PilihTanggal } from '../bagian/Pilih.tsx'
 import { batasVideo, gabung, jumlahVideo, perluVideo } from '../bagian/lab.tsx'
 import { pesan } from '../bagian/pesan.ts'
 import { kueri, qLab, qSaya, type Modul } from '../data.ts'
@@ -136,10 +137,7 @@ function UbahModul({ m, semua, lab, tutup }: { m?: Modul; semua: Modul[]; lab: M
         {lab.length > 1 && (
           <>
             <label htmlFor="dk">Mata kuliah</label>
-            <select id="dk" value={s.matkul} onChange={(e) => ganti({ matkul: e.target.value as Matkul })}>
-              <option value="">Pilih mata kuliah</option>
-              {lab.map((k) => <option key={k} value={k}>{MATKUL[k].pendek}</option>)}
-            </select>
+            <Pilihan id="dk" judul="Mata kuliah" kosong="Pilih mata kuliah" nilai={s.matkul} ubah={(matkul) => ganti({ matkul })} opsi={lab.map(opsiMatkul)} />
           </>
         )}
         <div className="wk w3">
@@ -149,8 +147,8 @@ function UbahModul({ m, semua, lab, tutup }: { m?: Modul; semua: Modul[]; lab: M
         <p className="la">Jumlah studi kasus</p>
         <Hitung nilai={s.jumlah} min={1} maks={15} ubah={(jumlah) => ganti({ jumlah })} />
         <div className="wk">
-          <div><label htmlFor="dw">Batas video <span className="m">(boleh kosong)</span></label><input id="dw" type="date" value={s.tanggal} onChange={(e) => ganti({ tanggal: e.target.value })} /></div>
-          <div><label htmlFor="dt">Jam</label><input id="dt" type="time" value={s.jam} onChange={(e) => ganti({ jam: e.target.value })} /></div>
+          <div><label htmlFor="dw">Batas video <span className="m">(boleh kosong)</span></label><PilihTanggal bolehKosong id="dw" judul="Batas video" nilai={s.tanggal} ubah={(tanggal) => ganti({ tanggal })} /></div>
+          <div><label htmlFor="dt">Jam</label><PilihJam id="dt" judul="Jam batas video" cepat={JAM_BATAS} nilai={s.jam} ubah={(jam) => ganti({ jam })} /></div>
         </div>
         <Salah e={(simpan.error ?? buang.error)?.message} />
         <button className="kirim" disabled={sibuk}>{simpan.isPending ? 'Menyimpan...' : m ? 'Simpan' : 'Bagikan ke sekelas'}</button>

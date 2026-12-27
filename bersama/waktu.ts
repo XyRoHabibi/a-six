@@ -2,7 +2,7 @@
 const GESER = 8 * 36e5
 const HARI_MS = 864e5
 export const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] as const
-const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+export const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 /** Tanggal ("2026-12-27") dan menit sejak tengah malam di WITA. */
 export function wita(d: Date = new Date()): { tanggal: string; menit: number } {
