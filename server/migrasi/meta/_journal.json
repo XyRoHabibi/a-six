@@ -78,6 +78,20 @@
       "when": 1798367529099,
       "tag": "0010_ujian",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798368882416,
+      "tag": "0011_libur",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798368886605,
+      "tag": "0012_tanpa_masa_kuliah",
+      "breakpoints": true
     }
   ]
 }

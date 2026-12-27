@@ -86,9 +86,8 @@ export const pengaturan = pgTable('pengaturan', {
   id: smallint('id').primaryKey().default(1),
   /** kata sandi awal yang sama untuk semua anggota; disimpan apa adanya supaya super admin bisa melihatnya lagi */
   sandiAwal: text('sandi_awal'),
-  /** kuliah pertama dan terakhir semester ini; di luar itu pengingat kuliah tidak dikirim */
-  kuliahMulai: date('kuliah_mulai', { mode: 'string' }),
-  kuliahSelesai: date('kuliah_selesai', { mode: 'string' }),
+  /** selama libur pengingat kuliah tidak dikirim; ujian, tugas, dan video tetap */
+  libur: boolean('libur').notNull().default(false),
   /** jadwal semester lain tetap tersimpan, hanya tidak ditampilkan */
   semester: smallint('semester').notNull().default(SEMESTER_AWAL),
 })

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import {
-  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianInfo, isianKuliah, isianMasa, isianSelesai, isianSemester, isianTugas, isianUjian, JENIS_UJIAN, kodeSemester, MAKS_BERKAS, MATKUL, pengurus, punyaLab, type Matkul,
+  adaMatkul, isianBerkas, isianCatatan, isianDibaca, isianInfo, isianKuliah, isianLibur, isianSelesai, isianSemester, isianTugas, isianUjian, JENIS_UJIAN, kodeSemester, MAKS_BERKAS, MATKUL, pengurus, punyaLab, type Matkul,
 } from '../bersama/aturan.ts'
 import { dariWita, HARI, tulisHari, tulisJam, wita } from '../bersama/waktu.ts'
 import { bacaBerkas, hapusBerkas, kepalaBerkas, simpanBerkas, tautanKirim } from './berkas.ts'
@@ -50,18 +50,17 @@ export const kelas = new Hono<Env>()
       db.select().from(kuliah).where(inArray(kuliah.matkul, kodeSemester(semester))).orderBy(asc(kuliah.hari), asc(kuliah.mulai)),
       db.select().from(ujian).where(inArray(ujian.matkul, kodeSemester(semester))).orderBy(asc(ujian.tanggal), asc(ujian.mulai)),
       db.select().from(dosen),
-      db.select({ mulai: pengaturan.kuliahMulai, selesai: pengaturan.kuliahSelesai }).from(pengaturan),
+      db.select({ libur: pengaturan.libur }).from(pengaturan),
     ])
-    return c.json({ semester, kuliah: k, ujian: u, masa: p?.mulai && p.selesai ? { mulai: p.mulai, selesai: p.selesai } : null, dosen: Object.fromEntries(d.map((x) => [x.matkul, x.nama])) as Partial<Record<Matkul, string>> })
+    return c.json({ semester, kuliah: k, ujian: u, libur: p?.libur ?? false, dosen: Object.fromEntries(d.map((x) => [x.matkul, x.nama])) as Partial<Record<Matkul, string>> })
   })
   .put('/jadwal/semester', wajibSuper, isian(isianSemester), async (c) => {
     const set = c.req.valid('json')
     await db.insert(pengaturan).values({ id: 1, ...set }).onConflictDoUpdate({ target: pengaturan.id, set })
     return c.json({ ok: true })
   })
-  .put('/jadwal/masa', wajibSuper, isian(isianMasa), async (c) => {
-    const { mulai, selesai } = c.req.valid('json')
-    const set = { kuliahMulai: mulai, kuliahSelesai: selesai }
+  .put('/jadwal/libur', wajibSuper, isian(isianLibur), async (c) => {
+    const set = c.req.valid('json')
     await db.insert(pengaturan).values({ id: 1, ...set }).onConflictDoUpdate({ target: pengaturan.id, set })
     return c.json({ ok: true })
   })

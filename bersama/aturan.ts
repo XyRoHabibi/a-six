@@ -294,6 +294,4 @@ export const isianPerangkat = z.object({
   keys: z.object({ p256dh: z.string().regex(/^[\w-]{80,100}=*$/), auth: z.string().regex(/^[\w-]{20,30}=*$/) }),
 })
 export const isianNotif = z.object({ mati: z.array(z.enum(JENIS_NOTIF)).max(JENIS_NOTIF.length) })
-export const isianMasa = z
-  .object({ mulai: tanggal('Pilih tanggal kuliah pertama.'), selesai: tanggal('Pilih tanggal kuliah terakhir.') })
-  .refine((m) => m.mulai <= m.selesai, 'Tanggal terakhirnya harus setelah tanggal pertama.')
+export const isianLibur = z.object({ libur: z.boolean() })

@@ -120,10 +120,6 @@ describe('pengingat', () => {
     vi.useFakeTimers({ toFake: ['Date'], now: dariWita(hariIni, '19:05') })
     const k = { hari: hariKe(besok), ruang: 'Lab 1', online: false, praktikum: false }
     await sup('PUT', '/jadwal/baru', { ...k, matkul: 'basis', mulai: 600, selesai: 700 })
-    expect((await budi('PUT', '/jadwal/masa', { mulai: besok, selesai: besok })).status).toBe(403)
-    expect((await sup('PUT', '/jadwal/masa', { mulai: besok, selesai: hariIni })).status).toBe(400)
-    expect((await sup('PUT', '/jadwal/masa', { mulai: hariIni, selesai: tambahHari(hariIni, 90) })).status).toBe(200)
-    expect((await budi('GET', '/jadwal')).data.masa.mulai).toBe(hariIni)
     const t = { matkul: 'diskrit', deskripsi: '', tanggal: besok, jam: '20:00', berkas: [] }
     const { id } = (await keti('POST', '/tugas', { ...t, nama: 'Kuis graf', pribadi: false })).data
     await budi('POST', '/tugas', { ...t, nama: 'Fotokopi', pribadi: true })
@@ -142,14 +138,23 @@ describe('pengingat', () => {
     expect(kiriman).toHaveLength(3)
     vi.useRealTimers()
   })
-  it('kuliah tidak diingatkan di luar masa kuliah', async () => {
+  it('kuliah tidak diingatkan selama libur, dan jalan lagi sesudahnya', async () => {
     const lusa = tambahHari(hariIni, 2)
-    await sup('PUT', '/jadwal/masa', { mulai: tambahHari(hariIni, 30), selesai: tambahHari(hariIni, 90) })
+    expect((await budi('GET', '/jadwal')).data.libur).toBe(false)
+    for (const k of [budi, keti]) expect((await k('PUT', '/jadwal/libur', { libur: true })).status).toBe(403)
+    expect((await sup('PUT', '/jadwal/libur', { libur: 'ya' })).status).toBe(400)
+    expect((await sup('PUT', '/jadwal/libur', { libur: true })).status).toBe(200)
+    expect((await budi('GET', '/jadwal')).data.libur).toBe(true)
     await sup('PUT', '/jadwal/baru', { hari: hariKe(lusa), matkul: 'aljabar', mulai: 600, selesai: 700, ruang: 'R', online: false, praktikum: false })
     kiriman.length = 0
     vi.useFakeTimers({ toFake: ['Date'], now: dariWita(besok, '19:05') })
     expect((await panggil('malam')).data).toEqual({ terkirim: 0 })
+    await sup('PUT', '/jadwal/libur', { libur: false })
+    vi.setSystemTime(dariWita(tambahHari(hariIni, 8), '19:05'))
+    expect((await panggil('malam')).data).toEqual({ terkirim: 3 })
+    expect(kiriman[0]).toMatchObject({ judul: 'Besok: 1 kuliah, 1 tugas', isi: expect.stringContaining('10.00 Aljabar Linier di R') })
     vi.useRealTimers()
+    await sup('PUT', '/jadwal/libur', { libur: true })
   })
   it('ujian diingatkan malam sebelumnya dan pagi harinya', async () => {
     const h = tambahHari(hariIni, 5)

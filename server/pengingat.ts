@@ -49,15 +49,14 @@ const hitung = (ujian: number, kuliah: number, k: Kumpul) =>
 
 async function malam(kini: string) {
   const besok = tambahHari(kini, 1)
-  const [U, kumpul, [masa], semua, ada] = await Promise.all([
+  const [U, kumpul, [atur], semua, ada] = await Promise.all([
     ujianDi(besok),
     perluKumpul(besok),
-    db.select({ mulai: pengaturan.kuliahMulai, selesai: pengaturan.kuliahSelesai }).from(pengaturan),
+    db.select({ libur: pengaturan.libur }).from(pengaturan),
     db.select().from(kuliah).where(and(eq(kuliah.hari, hariKe(besok)), inArray(kuliah.matkul, kodeSemester(await semesterKini())))).orderBy(asc(kuliah.mulai)),
     db.select({ matkul: info.matkul }).from(info).where(and(eq(info.tanggal, besok), isNotNull(info.matkul))),
   ])
-  /* di luar masa kuliah (libur semester) jadwal tetapnya tidak berlaku */
-  const K = masa?.mulai && masa.selesai && masa.mulai <= besok && besok <= masa.selesai ? semua : []
+  const K = atur?.libur ? [] : semua
   const barisKuliah = K.map((k) => `${tulisJam(k.mulai)} ${MATKUL[k.matkul].pendek}${k.online ? ', online' : k.ruang ? ` di ${k.ruang}` : ''}${ada.some((i) => i.matkul === k.matkul) ? ' (cek info)' : ''}`)
   return kabari('pengingat', (id): Kabar | null => {
     const k = kumpul(id)

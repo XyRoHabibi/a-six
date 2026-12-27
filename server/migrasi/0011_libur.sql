@@ -1,0 +1,1 @@
+ALTER TABLE "pengaturan" ADD COLUMN "libur" boolean DEFAULT false NOT NULL;
